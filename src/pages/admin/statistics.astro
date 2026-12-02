@@ -100,9 +100,9 @@ import '../../styles/fonts.css';
             <thead>
               <tr>
                 <th>DATE / TIME</th>
-                <th>IP ADDRESS</th>
-                <th>COUNTRY</th>
-                <th>PAGE</th>
+                <th class="num">IP ADDRESS</th>
+                <th class="num">COUNTRY</th>
+                <th class="num">PAGE</th>
               </tr>
             </thead>
             <tbody id="visits-tbody">
@@ -340,8 +340,9 @@ import '../../styles/fonts.css';
   .data-table {
     width: 100%;
     border-collapse: collapse;
-    font-family: "Segoe UI", system-ui, monospace;
-    font-size: 12px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
   }
   .data-table th {
     position: sticky;
@@ -356,34 +357,37 @@ import '../../styles/fonts.css';
     border-bottom: 1px solid #2a2a2a;
     white-space: nowrap;
   }
-  .data-table td {
-    padding: 0.55rem 0.9rem;
+  .data-table :global(td) {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.8px;
+    padding: 0.65rem 0.9rem;
     border-bottom: 1px solid #1e1e1e;
     color: #ccc;
     white-space: nowrap;
+    text-align: left;
   }
-  .data-table tbody tr:hover td {
+  .data-table :global(tbody tr:hover td) {
     background: #181818;
   }
   .data-table th.num,
-  .data-table td.num {
+  .data-table :global(td.num) {
     text-align: right;
   }
-  .data-table td.ip-cell {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  .data-table :global(td.ip-cell) {
     color: #f2f2f2;
   }
-  .data-table td.gold-cell {
+  .data-table :global(td.gold-cell) {
     color: #c9a84c;
-    font-weight: 600;
+    font-weight: 700;
   }
-  .empty-cell {
+  .data-table :global(.empty-cell) {
     text-align: center;
-    color: #555 !important;
+    color: #555;
     font-family: 'Orbitron', sans-serif;
     font-size: 10px;
     letter-spacing: 1.5px;
-    padding: 1.5rem 1rem !important;
+    padding: 1.5rem 1rem;
   }
 
   .load-more-wrap {
@@ -535,11 +539,13 @@ function renderVisits(rows: VisitRow[], append = false) {
     const tdDate = document.createElement('td');
     tdDate.textContent = formatDate(row.visited_at);
     const tdIp = document.createElement('td');
-    tdIp.className = 'ip-cell';
+    tdIp.className = 'num ip-cell';
     tdIp.textContent = row.ip;
     const tdCountry = document.createElement('td');
+    tdCountry.className = 'num';
     tdCountry.textContent = formatCountry(row.country);
     const tdPath = document.createElement('td');
+    tdPath.className = 'num';
     tdPath.textContent = row.path;
     tr.append(tdDate, tdIp, tdCountry, tdPath);
     frag.appendChild(tr);
