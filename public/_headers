@@ -3,7 +3,7 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev https://orbitdust.art blob: data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev https://orbitdust.art blob: data:; font-src 'self'; connect-src 'self' https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev https://orbitdust.art; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 /admin
   Cache-Control: no-store
