@@ -1,5 +1,5 @@
 // Service Worker: cache R2 gallery images for instant scroll-back on mobile
-const CACHE = 'orbit-dust-v2';
+const CACHE = 'orbit-dust-v3';
 const MAX_ENTRIES = 180;
 const ALLOWED_IMAGE_HOSTS = new Set([
   'pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev',
