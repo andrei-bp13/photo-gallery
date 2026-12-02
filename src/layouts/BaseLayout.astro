@@ -1,0 +1,23 @@
+---
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+
+interface Props {
+  title: string;
+  htmlClass?: string;
+}
+const { title, htmlClass } = Astro.props;
+---
+<html lang="en" class={htmlClass}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/png" href="/favicon-32.png" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/orbitron.woff2" crossorigin />
+    <title>{title}</title>
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

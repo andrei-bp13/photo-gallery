@@ -1,6 +1,8 @@
 // Global Cloudflare Pages Functions middleware:
 // Logs public page visits (/ and /about) into D1 asynchronously via ctx.waitUntil
-// so there is zero latency impact on visitors.
+// so there is zero latency impact on visitors. Obvious bots and prefetches are skipped.
+
+import { isLikelyBot } from './_shared.js';
 
 const TRACKED_PATHS = new Set(['/', '/about']);
 
@@ -17,6 +19,10 @@ export async function onRequest(ctx) {
     ''
   ).toLowerCase();
   if (purpose.includes('prefetch')) {
+    return response;
+  }
+
+  if (isLikelyBot(ctx.request.headers.get('User-Agent'))) {
     return response;
   }
 

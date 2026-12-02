@@ -1,7 +1,10 @@
 ---
 import photosManifest from "../photos-manifest.json";
+import BaseLayout from "../layouts/BaseLayout.astro";
 import SiteHeader from "../components/SiteHeader.astro";
-import "../styles/fonts.css";
+import CameraSlideshow from "../components/CameraSlideshow.astro";
+import FilterBar from "../components/FilterBar.astro";
+import Lightbox from "../components/Lightbox.astro";
 import {
 	R2_BASE,
 	PORTRAIT_SIZES,
@@ -31,164 +34,24 @@ const slideshow = shuffle(sized.filter((p) => p.landscape)).map((p) => ({ thumb:
 const rows = packRows(gallery, (p) => p.landscape);
 ---
 
-<html lang="en" class="reveal-on">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/png" href="/favicon-32.png" />
+<BaseLayout title="Orbit Dust" htmlClass="reveal-on">
+	<Fragment slot="head">
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
-		<!-- Establish the R2 connection early so the first images fetch sooner -->
 		<link rel="preconnect" href={R2_BASE} />
-		<!-- Self-hosted fonts (see src/styles/fonts.css); preload the above-the-fold ones -->
-		<link rel="preload" as="font" type="font/woff2" href="/fonts/orbitron.woff2" crossorigin />
 		<link rel="preload" as="font" type="font/woff2" href="/fonts/greatvibes.woff2" crossorigin />
-		<title>Orbit Dust</title>
 		<noscript>
 			<style>.reveal-on .grid-item { opacity: 1 !important; transform: none !important; }</style>
 		</noscript>
-	</head>
-	<body>
-		<SiteHeader />
+	</Fragment>
 
-		<main>
-			<section class="camera-section" aria-label="Featured slideshow">
-				<div class="camera">
-					<img class="camera-outline" src="/camera-outline.png" alt="" draggable="false" />
-					<div class="camera-screen" id="camera-screen">
-						{slideshow.map((s, i) => (
-							<div class="slide" data-index={i}>
-								<img
-									src={i === 0 ? s.thumb : undefined}
-									data-thumb={s.thumb}
-									data-full={s.full}
-									alt=""
-									draggable="false"
-								/>
-								<span class="af-grid">
-									{Array.from({ length: 9 }).map(() => <span class="af-cell"></span>)}
-								</span>
-							</div>
-						))}
-					</div>
-				</div>
-			</section>
+	<SiteHeader />
 
-			<section class="gallery">
-				<div class="filter-bar" role="group" aria-label="Filter photos by tag">
-					<button class="filter-btn active" type="button" data-tag="all" aria-label="filter by: all" aria-pressed="true">
-						<span class="tooltip">filter by: all</span>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-							<rect x="3" y="3" width="8" height="8" rx="1.5" />
-							<rect x="13" y="3" width="8" height="8" rx="1.5" />
-							<rect x="3" y="13" width="8" height="8" rx="1.5" />
-							<rect x="13" y="13" width="8" height="8" rx="1.5" />
-						</svg>
-					</button>
-					<button class="filter-btn" data-tag="people" aria-label="filter by: people">
-						<span class="tooltip">filter by: people</span>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-							<circle cx="12" cy="5" r="2.4" />
-							<line x1="12" y1="8" x2="12" y2="15" />
-							<line x1="12" y1="10.5" x2="7.5" y2="14" />
-							<g class="wave-arm"><line x1="12" y1="10.5" x2="16.5" y2="14" /></g>
-							<line x1="12" y1="15" x2="8.5" y2="21" />
-							<line x1="12" y1="15" x2="15.5" y2="21" />
-						</svg>
-					</button>
-					<button class="filter-btn" data-tag="streetart" aria-label="filter by: streetart">
-						<span class="tooltip">filter by: streetart</span>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-							<rect x="8" y="7" width="8" height="14" rx="2" />
-							<path d="M10 7V5a2 2 0 0 1 2-2 2 2 0 0 1 2 2v2" />
-							<line x1="8" y1="11" x2="16" y2="11" />
-							<g class="spray-lines">
-								<line x1="5" y1="14" x2="3" y2="13" />
-								<line x1="5" y1="17" x2="3" y2="17.5" />
-							</g>
-						</svg>
-					</button>
-					<button class="filter-btn" data-tag="nature" aria-label="filter by: nature">
-						<span class="tooltip">filter by: nature</span>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-							<path d="M12 3 6 11h3l-4 6h5v4h4v-4h5l-4-6h3z" />
-						</svg>
-					</button>
-					<button class="filter-btn" data-tag="animals" aria-label="filter by: animals">
-						<span class="tooltip">filter by: animals</span>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-							<g class="cat-head">
-								<path d="M8 7 C8 7 7 4 9 3 C10 4.5 10 6 10 7" />
-								<path d="M16 7 C16 7 17 4 15 3 C14 4.5 14 6 14 7" />
-								<path d="M8 7 C7 8 7 10 8 11 C9.5 12.5 14.5 12.5 16 11 C17 10 17 8 16 7" />
-							</g>
-							<path d="M8 11 C6.5 12 6 14 6.5 17 C7 19 8.5 20.5 12 20.5 C15.5 20.5 17 19 17.5 17 C18 14 17.5 12 16 11" />
-							<path d="M6.5 17 C5 17 3.5 16 3.5 14 C3.5 12 5 11.5 5.5 12.5" />
-						</svg>
-					</button>
-					<button class="filter-btn" data-tag="objects" aria-label="filter by: objects">
-						<span class="tooltip">filter by: objects</span>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
-							<path class="diamond-path" d="M12 3 19 12 12 21 5 12Z" />
-							<g class="sparkles" stroke-linecap="round" stroke-width="1.5">
-								<line class="sp sp1" x1="7" y1="4" x2="7" y2="6" />
-								<line class="sp sp1" x1="6" y1="5" x2="8" y2="5" />
-								<line class="sp sp2" x1="17" y1="4" x2="17" y2="6" />
-								<line class="sp sp2" x1="16" y1="5" x2="18" y2="5" />
-								<line class="sp sp3" x1="7" y1="18" x2="7" y2="20" />
-								<line class="sp sp3" x1="6" y1="19" x2="8" y2="19" />
-								<line class="sp sp4" x1="17" y1="18" x2="17" y2="20" />
-								<line class="sp sp4" x1="16" y1="19" x2="18" y2="19" />
-							</g>
-						</svg>
-					</button>
-					<button class="filter-btn" data-tag="buildings" aria-label="filter by: buildings">
-						<span class="tooltip">filter by: buildings</span>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-							<rect x="8" y="2" width="8" height="20" />
-							<line x1="12" y1="2" x2="12" y2="0.5" />
-							<line x1="8" y1="6" x2="16" y2="6" />
-							<line x1="8" y1="10" x2="16" y2="10" />
-							<line x1="8" y1="14" x2="16" y2="14" />
-							<line x1="8" y1="18" x2="16" y2="18" />
-							<rect x="2" y="9" width="6" height="13" />
-							<line x1="2" y1="13" x2="8" y2="13" />
-							<line x1="2" y1="17" x2="8" y2="17" />
-							<rect x="16" y="12" width="6" height="10" />
-							<line x1="16" y1="16" x2="22" y2="16" />
-							<line x1="16" y1="19" x2="22" y2="19" />
-							<g class="windows" stroke="none">
-								<rect class="w w1" x="9.2" y="2.8" width="2" height="1.8" />
-								<rect class="w w2" x="12.8" y="2.8" width="2" height="1.8" />
-								<rect class="w w3" x="9.2" y="6.8" width="2" height="1.8" />
-								<rect class="w w4" x="12.8" y="6.8" width="2" height="1.8" />
-								<rect class="w w5" x="9.2" y="10.8" width="2" height="1.8" />
-								<rect class="w w6" x="12.8" y="10.8" width="2" height="1.8" />
-								<rect class="w w7" x="9.2" y="14.8" width="2" height="1.8" />
-								<rect class="w w8" x="12.8" y="14.8" width="2" height="1.8" />
-								<rect class="w w9" x="2.8" y="9.8" width="1.8" height="1.8" />
-								<rect class="w w10" x="5" y="9.8" width="1.8" height="1.8" />
-								<rect class="w w11" x="2.8" y="13.8" width="1.8" height="1.8" />
-								<rect class="w w12" x="5" y="13.8" width="1.8" height="1.8" />
-								<rect class="w w13" x="17" y="12.8" width="1.8" height="1.8" />
-								<rect class="w w14" x="19.2" y="12.8" width="1.8" height="1.8" />
-								<rect class="w w15" x="17" y="16.8" width="1.8" height="1.5" />
-								<rect class="w w16" x="19.2" y="16.8" width="1.8" height="1.5" />
-							</g>
-						</svg>
-					</button>
-					<button class="filter-btn" data-tag="random" aria-label="filter by: random">
-						<span class="tooltip">filter by: random</span>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
-							<rect x="4" y="4" width="16" height="16" rx="3" />
-							<circle cx="8.5" cy="8.5" r="1.1" fill="currentColor" stroke="none" />
-							<circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none" />
-							<circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" />
-							<circle cx="8.5" cy="15.5" r="1.1" fill="currentColor" stroke="none" />
-							<circle cx="15.5" cy="15.5" r="1.1" fill="currentColor" stroke="none" />
-						</svg>
-					</button>
-				</div>
+	<main>
+		<CameraSlideshow slides={slideshow} />
+
+		<section class="gallery">
+			<FilterBar />
 				{rows.map((r) => (
 					<div class="grid-row" style={`--cols: ${r.cols}`}>
 						{r.items.map((photo) => (
@@ -215,18 +78,8 @@ const rows = packRows(gallery, (p) => p.landscape);
 			</section>
 		</main>
 
-		<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" aria-hidden="true">
-			<button class="lightbox-close" id="lightbox-close" type="button" aria-label="Close photo viewer">×</button>
-			<img id="lightbox-img" alt="" />
-			<div class="enhance-overlay" id="enhance-overlay"><span class="enhance-text" id="enhance-text"></span></div>
-			<div class="lightbox-controls">
-				<button class="lightbox-nav prev" id="lightbox-prev" type="button" aria-label="Previous photo"><span>‹</span></button>
-				<button class="enhance-btn" id="lightbox-enhance" type="button">enhance</button>
-				<button class="lightbox-nav next" id="lightbox-next" type="button" aria-label="Next photo"><span>›</span></button>
-			</div>
-		</div>
-	</body>
-</html>
+	<Lightbox />
+</BaseLayout>
 
 <script>
 	import {
@@ -1035,300 +888,16 @@ const rows = packRows(gallery, (p) => p.landscape);
 		scroll-behavior: smooth;
 	}
 	body {
-		background: #1a1a1a;
-		color: #f2f2f2;
+		background: var(--bg);
+		color: var(--text);
 	}
 
-</style>
-
-<!-- Global so styles also apply to gallery items + camera slides that are
-     re-created in JS when the live snapshot loads (scoped styles would only
-     match the server-rendered elements, breaking dimensions + the slide effect). -->
-<style is:global>
-
-	/* --- Camera + slideshow --- */
-	.camera-section {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		padding: 1.5rem 1.5rem 4rem;
-	}
-	.camera {
-		position: relative;
-		width: 100%;
-		max-width: 720px;
-	}
-	.camera-outline {
-		display: block;
-		width: 100%;
-		height: auto;
-		position: relative;
-		z-index: 2;
-		/* outline extracted with a transparent background, so the page's
-		   dark gray shows through instead of the original pure black */
-	}
-	/* Sits inside the smaller inner rectangle of the LCD, not the outer bezel */
-	.camera-screen {
-		position: absolute;
-		left: 30.3%;
-		top: 43.7%;
-		width: 31.2%;
-		height: 42.4%;
-		overflow: hidden;
-		border-radius: 2px;
-		z-index: 1;
-		background: #000;
-	}
-	/* Each slide goes through: fade in (blurred) -> AF brackets blink while
-	   focusing -> snap to sharp (brackets gone), like taking a photo. */
-	.slide {
-		position: absolute;
-		inset: 0;
-		opacity: 0;
-		transition: opacity 0.35s ease;
-	}
-	.slide.active {
-		opacity: 1;
-	}
-	.slide img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		display: block;
-		filter: blur(7px);
-		transition: filter 0.2s ease-out;
-	}
-	.slide.sharp img {
-		filter: blur(0);
-	}
-	.af-grid {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		transform: translate(-50%, -50%);
-		display: grid;
-		grid-template-columns: repeat(3, 10px);
-		grid-template-rows: repeat(3, 10px);
-		gap: 4px;
-	}
-	.af-cell {
-		width: 10px;
-		height: 10px;
-		border: 2px solid #59e878;
-		box-shadow: 0 0 6px rgba(89, 232, 120, 0.6);
-		opacity: 0;
-	}
-	.slide.focusing .af-cell {
-		animation: af-blink 0.16s steps(1, end) 3;
-	}
-	@keyframes af-blink {
-		0%, 49% { opacity: 1; }
-		50%, 100% { opacity: 0.1; }
-	}
-
-	/* --- Recent gallery grid --- */
+	/* --- Gallery grid --- */
 	.gallery {
 		max-width: 1200px;
 		margin: 0 auto;
 		padding: 2rem 1.5rem 5rem;
 	}
-	.gallery h2 {
-		font-size: 1.5rem;
-		font-weight: 700;
-		margin-bottom: 1.5rem;
-	}
-	.filter-bar {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		margin-bottom: 2rem;
-		padding: 0;
-	}
-	.filter-btn {
-		background: none;
-		border: none;
-		cursor: pointer;
-		color: #888;
-		padding: 0.4rem;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		position: relative;
-		transition: color 0.2s ease;
-	}
-	.filter-btn:hover {
-		color: #bbb;
-	}
-	.filter-btn.active {
-		color: #c9a84c;
-	}
-	.filter-btn svg {
-		width: 22px;
-		height: 22px;
-		display: block;
-		transition: transform 0.2s ease;
-		overflow: visible;
-	}
-	.filter-btn:hover svg {
-		transform: scale(1.25);
-	}
-	.filter-btn .tooltip {
-		position: absolute;
-		bottom: 100%;
-		left: 50%;
-		transform: translate(-50%, -0.4rem);
-		background: #2a2a2a;
-		color: #ccc;
-		font-size: 0.75rem;
-		white-space: nowrap;
-		padding: 0.3rem 0.6rem;
-		border-radius: 4px;
-		opacity: 0;
-		visibility: hidden;
-		transition: opacity 0.15s ease;
-		pointer-events: none;
-	}
-	.filter-btn:hover .tooltip {
-		opacity: 1;
-		visibility: visible;
-	}
-
-	/* ── Icon hover animations ─────────────────────────────────────────────── */
-
-	/* ALL — 4 squares drift outward diagonally */
-	:global(.filter-btn[data-tag="all"] svg rect) {
-		animation: all-float 1.5s ease-in-out infinite;
-		animation-play-state: paused;
-		transform-box: fill-box;
-		transform-origin: center;
-	}
-	:global(.filter-btn[data-tag="all"].playing svg rect) { animation-play-state: running; }
-	:global(.filter-btn[data-tag="all"] svg rect:nth-child(1)) { --dx: -2.5px; --dy: -2.5px; }
-	:global(.filter-btn[data-tag="all"] svg rect:nth-child(2)) { --dx: 2.5px; --dy: -2.5px; }
-	:global(.filter-btn[data-tag="all"] svg rect:nth-child(3)) { --dx: -2.5px; --dy: 2.5px; }
-	:global(.filter-btn[data-tag="all"] svg rect:nth-child(4)) { --dx: 2.5px; --dy: 2.5px; }
-	@keyframes all-float {
-		0%, 33%, 100% { transform: translate(0, 0); }
-		16%           { transform: translate(var(--dx), var(--dy)); }
-	}
-
-	/* PEOPLE — stickman waves right arm */
-	:global(.filter-btn[data-tag="people"] .wave-arm) {
-		animation: wave-arm 1.5s ease-in-out infinite;
-		animation-play-state: paused;
-		transform-box: fill-box;
-		transform-origin: 0% 0%;
-	}
-	:global(.filter-btn[data-tag="people"].playing .wave-arm) { animation-play-state: running; }
-	@keyframes wave-arm {
-		0%, 33%, 100% { transform: rotate(0deg); }
-		8%            { transform: rotate(-65deg); }
-		16%           { transform: rotate(0deg); }
-		24%           { transform: rotate(-65deg); }
-	}
-
-	/* STREETART — spray lines squirt outward */
-	:global(.filter-btn[data-tag="streetart"] .spray-lines) {
-		animation: spray-out 1.5s ease-in-out infinite;
-		animation-play-state: paused;
-	}
-	:global(.filter-btn[data-tag="streetart"].playing .spray-lines) { animation-play-state: running; }
-	@keyframes spray-out {
-		0%, 10%, 20%, 33%, 100% { transform: translateX(0); opacity: 1; }
-		5%  { transform: translateX(-4px); opacity: 0.1; }
-		15% { transform: translateX(-4px); opacity: 0.1; }
-		25% { transform: translateX(-4px); opacity: 0.1; }
-	}
-
-	/* NATURE — tree sways left/right, pivot at base */
-	:global(.filter-btn[data-tag="nature"] svg path) {
-		animation: tree-sway 1.5s ease-in-out infinite;
-		animation-play-state: paused;
-		transform-box: fill-box;
-		transform-origin: bottom center;
-	}
-	:global(.filter-btn[data-tag="nature"].playing svg path) { animation-play-state: running; }
-	@keyframes tree-sway {
-		0%, 33%, 100% { transform: rotate(0deg); }
-		5%            { transform: rotate(-7deg); }
-		12%           { transform: rotate(7deg); }
-		18%           { transform: rotate(-5deg); }
-		24%           { transform: rotate(4deg); }
-		29%           { transform: rotate(-1deg); }
-	}
-
-	/* ANIMALS — cat head turns left-right */
-	:global(.filter-btn[data-tag="animals"] .cat-head) {
-		animation: cat-turn 1.5s ease-in-out infinite;
-		animation-play-state: paused;
-		transform-box: fill-box;
-		transform-origin: bottom center;
-	}
-	:global(.filter-btn[data-tag="animals"].playing .cat-head) { animation-play-state: running; }
-	@keyframes cat-turn {
-		0%, 33%, 100% { transform: rotate(0deg); }
-		8%            { transform: rotate(-20deg); }
-		20%           { transform: rotate(20deg); }
-		30%           { transform: rotate(0deg); }
-	}
-
-	/* OBJECTS — diamond fills gold, sparkle crosses appear */
-	:global(.filter-btn[data-tag="objects"] .diamond-path) {
-		animation: diamond-fill 1.5s ease-in-out infinite;
-		animation-play-state: paused;
-	}
-	:global(.filter-btn[data-tag="objects"].playing .diamond-path) { animation-play-state: running; }
-	@keyframes diamond-fill {
-		0%, 33%, 100% { fill: transparent; }
-		5%, 28%       { fill: #c9a84c; }
-	}
-
-	:global(.filter-btn[data-tag="objects"] .sp) {
-		animation: sparkle-pop 1.5s ease-in-out infinite;
-		animation-play-state: paused;
-		transform-box: fill-box;
-		transform-origin: center;
-	}
-	:global(.filter-btn[data-tag="objects"].playing .sp) { animation-play-state: running; }
-	:global(.filter-btn[data-tag="objects"] .sp1) { animation-delay: 0.06s; }
-	:global(.filter-btn[data-tag="objects"] .sp2) { animation-delay: 0.12s; }
-	:global(.filter-btn[data-tag="objects"] .sp3) { animation-delay: 0.18s; }
-	:global(.filter-btn[data-tag="objects"] .sp4) { animation-delay: 0.24s; }
-	@keyframes sparkle-pop {
-		0%, 33%, 100% { opacity: 0; transform: scale(0); }
-		12%           { opacity: 1; transform: scale(1); }
-		26%           { opacity: 0; transform: scale(0.4); }
-	}
-
-	/* BUILDINGS — windows light up in sequence */
-	:global(.filter-btn[data-tag="buildings"] .w) {
-		animation: window-on 1.5s ease-in-out infinite;
-		animation-play-state: paused;
-	}
-	:global(.filter-btn[data-tag="buildings"].playing .w) { animation-play-state: running; }
-	:global(.filter-btn[data-tag="buildings"] .w1)  { animation-delay: 0s; }
-	:global(.filter-btn[data-tag="buildings"] .w2)  { animation-delay: 0.03s; }
-	:global(.filter-btn[data-tag="buildings"] .w3)  { animation-delay: 0.06s; }
-	:global(.filter-btn[data-tag="buildings"] .w4)  { animation-delay: 0.09s; }
-	:global(.filter-btn[data-tag="buildings"] .w5)  { animation-delay: 0.12s; }
-	:global(.filter-btn[data-tag="buildings"] .w6)  { animation-delay: 0.15s; }
-	:global(.filter-btn[data-tag="buildings"] .w7)  { animation-delay: 0.18s; }
-	:global(.filter-btn[data-tag="buildings"] .w8)  { animation-delay: 0.21s; }
-	:global(.filter-btn[data-tag="buildings"] .w9)  { animation-delay: 0.07s; }
-	:global(.filter-btn[data-tag="buildings"] .w10) { animation-delay: 0.10s; }
-	:global(.filter-btn[data-tag="buildings"] .w11) { animation-delay: 0.13s; }
-	:global(.filter-btn[data-tag="buildings"] .w12) { animation-delay: 0.16s; }
-	:global(.filter-btn[data-tag="buildings"] .w13) { animation-delay: 0.05s; }
-	:global(.filter-btn[data-tag="buildings"] .w14) { animation-delay: 0.08s; }
-	:global(.filter-btn[data-tag="buildings"] .w15) { animation-delay: 0.11s; }
-	:global(.filter-btn[data-tag="buildings"] .w16) { animation-delay: 0.14s; }
-	@keyframes window-on {
-		0%, 2%, 33%, 100% { fill: transparent; }
-		8%  { fill: #ffe88a; }
-		20% { fill: #ffffff; }
-		30% { fill: transparent; }
-	}
-
 	.grid-row {
 		display: grid;
 		grid-template-columns: repeat(var(--cols), 1fr);
@@ -1343,15 +912,10 @@ const rows = packRows(gallery, (p) => p.landscape);
 		padding: 0;
 		cursor: pointer;
 		background: #2a2a2a;
-		/* Reserve a transparent outline 4px outside the picture; only the colour
-		   fades in/out on hover, so there's no layout shift and no compositing layer. */
 		outline: 2px solid transparent;
 		outline-offset: 4px;
 		transition: outline-color 0.45s ease;
 	}
-	/* Reveal animation: items start hidden + nudged down, then fade/slide into place
-	   as they scroll into view (class toggled by JS). Gated by .reveal-on so the
-	   gallery is fully visible if JS is unavailable. */
 	.reveal-on .grid-item {
 		opacity: 0;
 		transform: translateY(16px);
@@ -1384,220 +948,9 @@ const rows = packRows(gallery, (p) => p.landscape);
 		user-select: none;
 		-webkit-touch-callout: none;
 	}
-	.slide img {
-		-webkit-user-select: none;
-		user-select: none;
-		-webkit-touch-callout: none;
-	}
-	/* Gold outline on hover, only on real pointer devices — touch devices never
-	   trigger it, so it can't get stuck after a tap. */
 	@media (hover: hover) {
 		.grid-item:hover {
-			outline-color: #c9a84c;
-		}
-	}
-
-	/* --- Lightbox --- */
-	.lightbox {
-		position: fixed;
-		inset: 0;
-		background: rgba(0, 0, 0, 0.92);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		opacity: 0;
-		visibility: hidden;
-		transition: opacity 0.25s ease;
-		z-index: 100;
-		cursor: zoom-out;
-	}
-	.lightbox.open {
-		opacity: 1;
-		visibility: visible;
-	}
-	.lightbox-close {
-		position: absolute;
-		top: 1.25rem;
-		right: 1.5rem;
-		z-index: 103;
-		background: transparent;
-		border: none;
-		color: rgba(255, 255, 255, 0.55);
-		font-size: 2rem;
-		line-height: 1;
-		width: 2.75rem;
-		height: 2.75rem;
-		display: grid;
-		place-items: center;
-		cursor: pointer;
-		transition: color 0.2s ease;
-	}
-	.lightbox-close:hover,
-	.lightbox-close:focus-visible {
-		color: #fff;
-		outline: none;
-	}
-	.lightbox img {
-		max-width: 92vw;
-		max-height: 82vh;   /* leaves comfortable room for the enhance button below */
-		object-fit: contain;
-		border-radius: 0.5rem;
-		box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
-		transition: filter 0.35s ease;
-	}
-	/* While enhancing: blur the displayed (lower-res) photo until the full one loads. */
-	.lightbox.enhancing #lightbox-img {
-		filter: blur(14px);
-	}
-
-	/* "enhance" button — bottom-centre on desktop, in the arrow bar on mobile. */
-	.enhance-btn {
-		position: absolute;
-		left: 50%;
-		bottom: 4vh;
-		transform: translateX(-50%);
-		pointer-events: all;
-		background: transparent;
-		border: 1px solid #c9a84c;
-		color: #c9a84c;
-		font-family: "Orbitron", sans-serif;
-		font-weight: 700;
-		font-size: 0.8rem;
-		letter-spacing: 0.22em;
-		text-transform: lowercase;
-		padding: 0.5rem 1.5rem;
-		border-radius: 2px;
-		cursor: pointer;
-		transition: background 0.2s ease, color 0.2s ease;
-	}
-	@media (hover: hover) {
-		.enhance-btn:hover { background: #c9a84c; color: #111111; }
-	}
-	.lightbox.enhancing .enhance-btn { opacity: 0.4; pointer-events: none; }
-
-	/* Loading overlay text, positioned over the photo (its box is sized in JS).
-	   Fades together with the blur via opacity. */
-	.enhance-overlay {
-		position: fixed;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 0 1rem;
-		pointer-events: none;
-		z-index: 102;
-		opacity: 0;
-		visibility: hidden;
-		transition: opacity 0.35s ease, visibility 0.35s ease;
-	}
-	.lightbox.enhancing .enhance-overlay { opacity: 1; visibility: visible; }
-	.enhance-text {
-		font-family: "Orbitron", sans-serif;
-		font-weight: 700;
-		color: #c9a84c;
-		text-align: center;
-		max-width: 100%;
-		font-size: clamp(1.1rem, 4.5vw, 2.4rem);
-		letter-spacing: 0.04em;
-		line-height: 1.3;
-		text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
-	}
-
-	/* Lightweight slide-in on navigation (GPU-composited transform + opacity). */
-	@keyframes lb-slide-r {
-		from { transform: translateX(40px); }
-		to   { transform: translateX(0); }
-	}
-	@keyframes lb-slide-l {
-		from { transform: translateX(-40px); }
-		to   { transform: translateX(0); }
-	}
-	.lightbox img.slide-r { animation: lb-slide-r 0.2s ease-out; }
-	.lightbox img.slide-l { animation: lb-slide-l 0.2s ease-out; }
-	@media (prefers-reduced-motion: reduce) {
-		.lightbox img.slide-r,
-		.lightbox img.slide-l { animation: none; }
-	}
-	.lightbox-controls {
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-	}
-	.lightbox-nav {
-		position: absolute;
-		top: 50%;
-		transform: translateY(-50%);
-		pointer-events: all;
-		background: transparent;
-		border: none;
-		color: rgba(255, 255, 255, 0.55);
-		font-size: 2rem;
-		line-height: 1;
-		padding: 0;
-		width: 3rem;
-		height: 3rem;
-		border-radius: 50%;
-		display: grid;
-		place-items: center;
-		font-family: Arial, sans-serif;
-		text-indent: 0;
-		transition: color 0.2s ease;
-		cursor: pointer;
-	}
-	.lightbox-nav span {
-		display: block;
-		transform: translateY(-0.06em);
-	}
-	.lightbox-nav:hover {
-		color: #fff;
-	}
-	.lightbox-nav.prev {
-		left: 2rem;
-	}
-	.lightbox-nav.next {
-		right: 2rem;
-	}
-	@media (max-width: 640px) {
-		/* Reserve space at the bottom for the fixed arrow bar so the (centered)
-		   image never overlaps the buttons — important for tall portraits. */
-		.lightbox {
-			padding-bottom: 5.5rem;
-		}
-		.lightbox img {
-			max-width: 95vw;
-			max-height: calc(100vh - 7.5rem);
-			max-height: calc(100dvh - 7.5rem);
-		}
-		/* Arrows + enhance button pinned to the bottom: < [gap] enhance [gap] >,
-		   with roughly a button's width of space between each. */
-		.lightbox-controls {
-			position: fixed;
-			top: auto;
-			left: 0;
-			right: 0;
-			bottom: 1.25rem;
-			display: flex;
-			justify-content: center;
-			align-items: center;
-			gap: 3rem;
-			pointer-events: none;
-		}
-		.lightbox-nav {
-			position: static;
-			transform: none;
-			pointer-events: all;
-			flex-shrink: 0;
-		}
-		.lightbox-nav.prev { left: auto; }
-		.lightbox-nav.next { right: auto; }
-		.enhance-btn {
-			position: static;
-			transform: none;
-			left: auto;
-			bottom: auto;
-			flex-shrink: 0;
-			font-size: 0.7rem;
-			letter-spacing: 0.16em;
-			padding: 0.45rem 0.9rem;
+			outline-color: var(--gold);
 		}
 	}
 </style>

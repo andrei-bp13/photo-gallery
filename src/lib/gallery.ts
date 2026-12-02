@@ -1,23 +1,11 @@
 // Shared gallery configuration and helpers used by both Astro SSR and client scripts.
+import { ALLOWED_TAGS, DEFAULT_R2_BASE, DEFAULT_SITE_BASE } from '../../shared/constants.js';
 
 const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
 
-export const R2_BASE = (
-  env.PUBLIC_R2_BASE || 'https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev'
-).replace(/\/+$/, '');
-
-export const SITE_BASE = (
-  env.PUBLIC_SITE_BASE || 'https://orbitdust.art'
-).replace(/\/+$/, '');
-
-export const ALLOWED_TAGS = [
-  'people',
-  'streetart',
-  'nature',
-  'animals',
-  'objects',
-  'buildings',
-] as const;
+export const R2_BASE = (env.PUBLIC_R2_BASE || DEFAULT_R2_BASE).replace(/\/+$/, '');
+export const SITE_BASE = (env.PUBLIC_SITE_BASE || DEFAULT_SITE_BASE).replace(/\/+$/, '');
+export { ALLOWED_TAGS };
 
 export const CF_WIDTHS = [400, 600, 900, 1280] as const;
 

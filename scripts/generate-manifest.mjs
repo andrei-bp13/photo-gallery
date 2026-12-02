@@ -8,8 +8,9 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { DEFAULT_R2_BASE } from '../shared/constants.js';
 
-const R2_BASE = (process.env.PUBLIC_R2_BASE || process.env.R2_PUBLIC_URL || 'https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev').replace(/\/+$/, '');
+const R2_BASE = (process.env.PUBLIC_R2_BASE || process.env.R2_PUBLIC_URL || DEFAULT_R2_BASE).replace(/\/+$/, '');
 const SNAPSHOT_URL = `${R2_BASE}/gallery-manifest.json`;
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'photos-manifest.json');
 

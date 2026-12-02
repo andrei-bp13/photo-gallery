@@ -1,0 +1,118 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
+
+interface Props {
+  title: string;
+  badge?: string;
+  backHref?: string;
+  backLabel?: string;
+}
+const { title, badge = 'ADMIN', backHref, backLabel } = Astro.props;
+---
+<BaseLayout title={title}>
+  <header class="admin-header">
+    <div class="brand">
+      <a href="/" aria-label="Home">
+        <BrandMark />
+      </a>
+      <span class="brand-text">
+        <span class="brand-orbit">ORBIT</span>
+        <span class="brand-dust">DUST</span>
+      </span>
+      <span class="admin-badge">{badge}</span>
+    </div>
+    <div class="header-actions">
+      {backHref && backLabel && <a href={backHref} class="nav-btn">{backLabel}</a>}
+      <button id="btn-logout" class="logout-btn" type="button">LOGOUT</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <slot />
+</BaseLayout>
+
+<script>
+  document.getElementById('btn-logout')?.addEventListener('click', async () => {
+    await fetch('/api/auth', { method: 'DELETE' });
+    window.location.href = '/login';
+  });
+</script>
+
+<style is:global>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  .hidden { display: none !important; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 13px;
+  }
+
+  .admin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 1.5rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-strong);
+    flex-shrink: 0;
+  }
+  .admin-header .brand { display: flex; align-items: center; gap: 0.4rem; }
+  .admin-header .brand a { display: flex; align-items: center; }
+  .admin-header .brand-icon { width: 44px; height: 44px; }
+  .admin-header .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .admin-header .brand-orbit { font-size: 13px; letter-spacing: 3px; color: var(--gold); font-weight: 700; }
+  .admin-header .brand-dust  { font-size: 11px; letter-spacing: 5px; color: var(--gold-dim); font-weight: 700; }
+  .admin-badge {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--surface);
+    background: var(--gold);
+    padding: 2px 6px;
+    margin-left: 0.5rem;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .nav-btn,
+  .logout-btn {
+    background: transparent;
+    border: 1px solid #555;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 0.4rem 0.8rem;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .nav-btn { border-color: var(--gold); color: var(--gold); }
+  .nav-btn:hover { background: var(--gold); color: var(--surface); }
+  .logout-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  .toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #222;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-size: 11px;
+    letter-spacing: 2px;
+    padding: 0.6rem 1.5rem;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .toast.show { opacity: 1; }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+</style>

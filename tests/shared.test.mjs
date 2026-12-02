@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ALLOWED_TAGS,
   getR2Base,
+  isLikelyBot,
   sanitizeTags,
   safeParseTags,
   isSameOriginRequest,
@@ -82,5 +83,26 @@ describe('isSameOriginRequest (CSRF guard)', () => {
 
     const noHeaders = new Request('https://orbitdust.art/api/photos', { method: 'DELETE' });
     assert.equal(isSameOriginRequest(noHeaders), false);
+  });
+});
+
+describe('isLikelyBot', () => {
+  it('flags common crawlers, CLI clients, and missing User-Agent', () => {
+    assert.equal(isLikelyBot(''), true);
+    assert.equal(isLikelyBot(null), true);
+    assert.equal(isLikelyBot('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'), true);
+    assert.equal(isLikelyBot('curl/8.4.0'), true);
+    assert.equal(isLikelyBot('GPTBot/1.0'), true);
+  });
+
+  it('allows normal browser User-Agents', () => {
+    assert.equal(
+      isLikelyBot('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'),
+      false
+    );
+    assert.equal(
+      isLikelyBot('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'),
+      false
+    );
   });
 });

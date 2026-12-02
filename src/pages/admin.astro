@@ -1,36 +1,8 @@
 ---
-import BrandMark from '../components/BrandMark.astro';
+import AdminLayout from '../layouts/AdminLayout.astro';
 import { ALLOWED_TAGS } from '../lib/gallery';
-import '../styles/fonts.css';
 ---
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width" />
-  <title>Admin — Orbit Dust</title>
-  <link rel="icon" type="image/png" href="/favicon-32.png" />
-  <link rel="preload" as="font" type="font/woff2" href="/fonts/orbitron.woff2" crossorigin />
-</head>
-<body>
-
-  <!-- ── Header ── -->
-  <header class="admin-header">
-    <div class="brand">
-      <a href="/" aria-label="Home">
-        <BrandMark />
-      </a>
-      <span class="brand-text">
-        <span class="brand-orbit">ORBIT</span>
-        <span class="brand-dust">DUST</span>
-      </span>
-      <span class="admin-badge">ADMIN</span>
-    </div>
-    <button id="btn-logout" class="logout-btn" type="button">LOGOUT</button>
-  </header>
-
-  <!-- ── Toast ── -->
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
+<AdminLayout title="Admin — Orbit Dust" badge="ADMIN">
   <!-- ── Confirm dialog ── -->
   <div id="confirm-overlay" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-msg">
     <div class="confirm-box">
@@ -94,81 +66,13 @@ import '../styles/fonts.css';
       </div>
     </aside>
   </div>
-
-</body>
-</html>
+</AdminLayout>
 
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  .hidden { display: none !important; }
-
   html, body {
     height: 100%;
-    background: #1a1a1a;
-    color: #f2f2f2;
-    font-family: 'Orbitron', sans-serif;
-    font-size: 13px;
     overflow: hidden;
   }
-
-  /* ── Header ── */
-  .admin-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 56px;
-    padding: 0 1.5rem;
-    background: #111;
-    border-bottom: 1px solid #333;
-    flex-shrink: 0;
-  }
-  .brand { display: flex; align-items: center; gap: 0.4rem; }
-  .brand a { display: flex; align-items: center; }
-  .brand :global(.brand-icon) { width: 44px; height: 44px; }
-  .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
-  .brand-orbit { font-size: 13px; letter-spacing: 3px; color: #c9a84c; font-weight: 700; }
-  .brand-dust  { font-size: 11px; letter-spacing: 5px; color: rgba(201,168,76,0.7); font-weight: 700; }
-  .admin-badge {
-    font-size: 9px;
-    letter-spacing: 2px;
-    color: #111;
-    background: #c9a84c;
-    padding: 2px 6px;
-    margin-left: 0.5rem;
-  }
-  .logout-btn {
-    background: transparent;
-    border: 1px solid #555;
-    color: #888;
-    font-family: 'Orbitron', sans-serif;
-    font-size: 10px;
-    letter-spacing: 2px;
-    padding: 0.4rem 0.8rem;
-    cursor: pointer;
-    transition: border-color 0.2s, color 0.2s;
-  }
-  .logout-btn:hover { border-color: #c9a84c; color: #c9a84c; }
-
-  /* ── Toast ── */
-  .toast {
-    position: fixed;
-    bottom: 1.5rem;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #222;
-    border: 1px solid #c9a84c;
-    color: #c9a84c;
-    font-size: 11px;
-    letter-spacing: 2px;
-    padding: 0.6rem 1.5rem;
-    z-index: 100;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s;
-  }
-  .toast.show { opacity: 1; }
-  .toast.error { border-color: #e05555; color: #e05555; }
 
   /* ── Confirm dialog ── */
   .confirm-overlay {
@@ -864,12 +768,6 @@ async function refreshGallery(silent = false) {
 }
 
 btnRefresh.addEventListener('click', () => refreshGallery());
-
-// ── Logout ─────────────────────────────────────────────────────────────────
-document.getElementById('btn-logout')?.addEventListener('click', async () => {
-  await fetch('/api/auth', { method: 'DELETE' });
-  window.location.href = '/login';
-});
 
 // ── Init ───────────────────────────────────────────────────────────────────
 loadCurrentPhotos();

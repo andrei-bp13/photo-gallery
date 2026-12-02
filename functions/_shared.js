@@ -1,12 +1,18 @@
-// Shared backend constants, validation, and auth/CSRF helpers
+// Shared backend constants, validation, bot detection, and auth/CSRF helpers
 
 import { jwtVerify, parseCookies } from './_jwt.js';
+import { ALLOWED_TAGS, DEFAULT_R2_BASE } from '../shared/constants.js';
 
-export const ALLOWED_TAGS = ['people', 'streetart', 'nature', 'animals', 'objects', 'buildings'];
+export { ALLOWED_TAGS };
 export const ALLOWED_TAG_SET = new Set(ALLOWED_TAGS);
 export const ALLOWED_STATUSES = new Set(['current', 'new']);
 
-const DEFAULT_R2_BASE = 'https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev';
+const BOT_UA_PATTERN = /bot|crawl|spider|slurp|bingpreview|mediapartners|facebookexternalhit|twitterbot|whatsapp|telegrambot|discordbot|linkedinbot|pinterest|curl|wget|python-requests|go-http-client|headlesschrome|lighthouse|uptimerobot|pingdom|datadog|statuscake|ahrefs|semrush|mj12bot|dotbot|petalbot|yandex|baiduspider|duckduckbot|applebot|bytespider|gptbot|claudebot/i;
+
+export function isLikelyBot(userAgent) {
+  if (!userAgent || typeof userAgent !== 'string' || !userAgent.trim()) return true;
+  return BOT_UA_PATTERN.test(userAgent);
+}
 
 export function getR2Base(env) {
   return (env?.R2_PUBLIC_URL || DEFAULT_R2_BASE).replace(/\/+$/, '');

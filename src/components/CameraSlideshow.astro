@@ -1,0 +1,112 @@
+---
+interface Slide {
+  thumb: string;
+  full: string;
+}
+interface Props {
+  slides: Slide[];
+}
+const { slides } = Astro.props;
+---
+<section class="camera-section" aria-label="Featured slideshow">
+  <div class="camera">
+    <img class="camera-outline" src="/camera-outline.png" alt="" draggable="false" />
+    <div class="camera-screen" id="camera-screen">
+      {slides.map((s, i) => (
+        <div class="slide" data-index={i}>
+          <img
+            src={i === 0 ? s.thumb : undefined}
+            data-thumb={s.thumb}
+            data-full={s.full}
+            alt=""
+            draggable="false"
+          />
+          <span class="af-grid">
+            {Array.from({ length: 9 }).map(() => <span class="af-cell"></span>)}
+          </span>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  /* --- Camera + slideshow --- */
+  .camera-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.5rem 1.5rem 4rem;
+  }
+  .camera {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+  }
+  .camera-outline {
+    display: block;
+    width: 100%;
+    height: auto;
+    position: relative;
+    z-index: 2;
+  }
+  /* Sits inside the smaller inner rectangle of the LCD, not the outer bezel */
+  .camera-screen {
+    position: absolute;
+    left: 30.3%;
+    top: 43.7%;
+    width: 31.2%;
+    height: 42.4%;
+    overflow: hidden;
+    border-radius: 2px;
+    z-index: 1;
+    background: #000;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  .slide.active {
+    opacity: 1;
+  }
+  .slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: blur(7px);
+    transition: filter 0.2s ease-out;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .slide.sharp img {
+    filter: blur(0);
+  }
+  .af-grid {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    grid-template-columns: repeat(3, 10px);
+    grid-template-rows: repeat(3, 10px);
+    gap: 4px;
+  }
+  .af-cell {
+    width: 10px;
+    height: 10px;
+    border: 2px solid #59e878;
+    box-shadow: 0 0 6px rgba(89, 232, 120, 0.6);
+    opacity: 0;
+  }
+  .slide.focusing .af-cell {
+    animation: af-blink 0.16s steps(1, end) 3;
+  }
+  @keyframes af-blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0.1; }
+  }
+</style>

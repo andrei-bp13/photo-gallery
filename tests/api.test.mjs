@@ -152,11 +152,13 @@ describe('API & Admin middlewares', () => {
 });
 
 describe('Global visit tracking middleware', () => {
+  const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36';
+
   it('logs public GET / and /about visits asynchronously via waitUntil', async () => {
     const DB = makeMockDB();
     const pending = [];
     const req = new Request('https://orbitdust.art/', {
-      headers: { 'CF-Connecting-IP': '203.0.113.10', 'CF-IPCountry': 'ro' },
+      headers: { 'CF-Connecting-IP': '203.0.113.10', 'CF-IPCountry': 'ro', 'User-Agent': BROWSER_UA },
     });
     const res = await globalMiddleware({
       request: req,
@@ -171,14 +173,15 @@ describe('Global visit tracking middleware', () => {
     assert.deepEqual(DB.calls[0].bound, ['203.0.113.10', 'RO', '/']);
   });
 
-  it('does not log /admin, /api/*, prefetches, or 404 responses', async () => {
+  it('does not log /admin, /api/*, prefetches, bots, or 404 responses', async () => {
     const DB = makeMockDB();
     const pending = [];
     const cases = [
-      { url: 'https://orbitdust.art/admin', headers: {}, status: 200 },
-      { url: 'https://orbitdust.art/api/gallery', headers: {}, status: 200 },
-      { url: 'https://orbitdust.art/', headers: { 'Sec-Purpose': 'prefetch' }, status: 200 },
-      { url: 'https://orbitdust.art/', headers: {}, status: 404 },
+      { url: 'https://orbitdust.art/admin', headers: { 'User-Agent': BROWSER_UA }, status: 200 },
+      { url: 'https://orbitdust.art/api/gallery', headers: { 'User-Agent': BROWSER_UA }, status: 200 },
+      { url: 'https://orbitdust.art/', headers: { 'User-Agent': BROWSER_UA, 'Sec-Purpose': 'prefetch' }, status: 200 },
+      { url: 'https://orbitdust.art/', headers: { 'User-Agent': 'Googlebot/2.1' }, status: 200 },
+      { url: 'https://orbitdust.art/', headers: { 'User-Agent': BROWSER_UA }, status: 404 },
     ];
     for (const c of cases) {
       await globalMiddleware({

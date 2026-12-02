@@ -1,0 +1,19 @@
+/* Shared design tokens for Orbit Dust */
+:root {
+  --bg: #1a1a1a;
+  --surface: #111111;
+  --surface-alt: #141414;
+  --surface-hover: #1e1e1e;
+  --border: #2a2a2a;
+  --border-strong: #333333;
+  --gold: #c9a84c;
+  --gold-dim: rgba(201, 168, 76, 0.7);
+  --text: #f2f2f2;
+  --text-muted: #888888;
+  --danger: #e05555;
+  --info: #7aa8d0;
+  --info-border: #3a5a7a;
+  --font-display: "Orbitron", sans-serif;
+  --font-script: "Great Vibes", cursive;
+  --font-editorial: "Exo 2", sans-serif;
+}

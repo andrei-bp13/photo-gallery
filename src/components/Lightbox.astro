@@ -1,0 +1,200 @@
+---
+---
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" aria-hidden="true">
+  <button class="lightbox-close" id="lightbox-close" type="button" aria-label="Close photo viewer">×</button>
+  <img id="lightbox-img" alt="" />
+  <div class="enhance-overlay" id="enhance-overlay"><span class="enhance-text" id="enhance-text"></span></div>
+  <div class="lightbox-controls">
+    <button class="lightbox-nav prev" id="lightbox-prev" type="button" aria-label="Previous photo"><span>‹</span></button>
+    <button class="enhance-btn" id="lightbox-enhance" type="button">enhance</button>
+    <button class="lightbox-nav next" id="lightbox-next" type="button" aria-label="Next photo"><span>›</span></button>
+  </div>
+</div>
+
+<style is:global>
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease;
+    z-index: 100;
+    cursor: zoom-out;
+  }
+  .lightbox.open {
+    opacity: 1;
+    visibility: visible;
+  }
+  .lightbox-close {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.5rem;
+    z-index: 103;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 2rem;
+    line-height: 1;
+    width: 2.75rem;
+    height: 2.75rem;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .lightbox-close:hover,
+  .lightbox-close:focus-visible {
+    color: #fff;
+    outline: none;
+  }
+  .lightbox img {
+    max-width: 92vw;
+    max-height: 82vh;
+    object-fit: contain;
+    border-radius: 0.5rem;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    transition: filter 0.35s ease;
+  }
+  .lightbox.enhancing #lightbox-img {
+    filter: blur(14px);
+  }
+  .enhance-btn {
+    position: absolute;
+    left: 50%;
+    bottom: 4vh;
+    transform: translateX(-50%);
+    pointer-events: all;
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.22em;
+    text-transform: lowercase;
+    padding: 0.5rem 1.5rem;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  @media (hover: hover) {
+    .enhance-btn:hover { background: var(--gold); color: var(--surface); }
+  }
+  .lightbox.enhancing .enhance-btn { opacity: 0.4; pointer-events: none; }
+
+  .enhance-overlay {
+    position: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1rem;
+    pointer-events: none;
+    z-index: 102;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  .lightbox.enhancing .enhance-overlay { opacity: 1; visibility: visible; }
+  .enhance-text {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--gold);
+    text-align: center;
+    max-width: 100%;
+    font-size: clamp(1.1rem, 4.5vw, 2.4rem);
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+  }
+
+  @keyframes lb-slide-r {
+    from { transform: translateX(40px); }
+    to   { transform: translateX(0); }
+  }
+  @keyframes lb-slide-l {
+    from { transform: translateX(-40px); }
+    to   { transform: translateX(0); }
+  }
+  .lightbox img.slide-r { animation: lb-slide-r 0.2s ease-out; }
+  .lightbox img.slide-l { animation: lb-slide-l 0.2s ease-out; }
+  @media (prefers-reduced-motion: reduce) {
+    .lightbox img.slide-r,
+    .lightbox img.slide-l { animation: none; }
+  }
+  .lightbox-controls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .lightbox-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: all;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 2rem;
+    line-height: 1;
+    padding: 0;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-family: Arial, sans-serif;
+    text-indent: 0;
+    transition: color 0.2s ease;
+    cursor: pointer;
+  }
+  .lightbox-nav span {
+    display: block;
+    transform: translateY(-0.06em);
+  }
+  .lightbox-nav:hover { color: #fff; }
+  .lightbox-nav.prev { left: 2rem; }
+  .lightbox-nav.next { right: 2rem; }
+
+  @media (max-width: 640px) {
+    .lightbox { padding-bottom: 5.5rem; }
+    .lightbox img {
+      max-width: 95vw;
+      max-height: calc(100vh - 7.5rem);
+      max-height: calc(100dvh - 7.5rem);
+    }
+    .lightbox-controls {
+      position: fixed;
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: 1.25rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 3rem;
+      pointer-events: none;
+    }
+    .lightbox-nav {
+      position: static;
+      transform: none;
+      pointer-events: all;
+      flex-shrink: 0;
+    }
+    .lightbox-nav.prev { left: auto; }
+    .lightbox-nav.next { right: auto; }
+    .enhance-btn {
+      position: static;
+      transform: none;
+      left: auto;
+      bottom: auto;
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      letter-spacing: 0.16em;
+      padding: 0.45rem 0.9rem;
+    }
+  }
+</style>
