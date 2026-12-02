@@ -1,0 +1,173 @@
+---
+import BrandMark from './BrandMark.astro';
+
+interface Props {
+  linkBrand?: boolean;
+}
+const { linkBrand = false } = Astro.props;
+---
+<header class="site-header">
+  <div class="brand">
+    {linkBrand ? (
+      <>
+        <a href="/" aria-label="Home">
+          <BrandMark />
+        </a>
+        <a href="/" class="brand-text-link">
+          <span class="brand-text">
+            <span class="brand-line brand-orbit">ORBIT</span>
+            <span class="brand-line brand-dust">DUST</span>
+          </span>
+        </a>
+      </>
+    ) : (
+      <>
+        <BrandMark />
+        <span class="brand-text">
+          <span class="brand-line brand-orbit">ORBIT</span>
+          <span class="brand-line brand-dust">DUST</span>
+        </span>
+      </>
+    )}
+  </div>
+  <span class="center-tagline">Just light. Caught in orbit.</span>
+  <nav class="header-nav" aria-label="Primary">
+    <a class="nav-icon-link" href="https://www.instagram.com/orbitdust" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+      <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <rect x="6" y="6" width="88" height="88" rx="24" ry="24" stroke="#c9a84c" stroke-width="7" />
+        <circle cx="50" cy="52" r="22" stroke="#c9a84c" stroke-width="7" />
+        <circle cx="74" cy="28" r="5.5" fill="#c9a84c" />
+      </svg>
+    </a>
+    <a class="nav-icon-link" href="/about" aria-label="About">
+      <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <circle cx="50" cy="50" r="44" stroke="#c9a84c" stroke-width="7" />
+        <circle cx="50" cy="28" r="5" fill="#c9a84c" />
+        <line x1="50" y1="42" x2="50" y2="72" stroke="#c9a84c" stroke-width="7" stroke-linecap="round" />
+      </svg>
+    </a>
+  </nav>
+</header>
+
+<style is:global>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    min-height: 64px;
+    padding: 0 2rem;
+    background: #111111;
+    border-bottom: 1px solid #333333;
+  }
+  .site-header .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.36rem;
+    padding-left: 30px;
+    text-decoration: none;
+  }
+  .site-header .brand a {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+  }
+  .site-header .brand-icon {
+    width: 78px;
+    height: 78px;
+    flex-shrink: 0;
+  }
+  .site-header .brand-text-link {
+    text-decoration: none;
+  }
+  .site-header .brand-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.05;
+  }
+  .site-header .brand-line {
+    font-family: "Orbitron", sans-serif;
+    font-weight: 700;
+  }
+  .site-header .brand-orbit {
+    font-size: 17px;
+    letter-spacing: 4px;
+    color: #c9a84c;
+  }
+  .site-header .brand-dust {
+    font-size: 15px;
+    letter-spacing: 7px;
+    color: rgba(201, 168, 76, 0.7);
+  }
+  .site-header .center-tagline {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-family: "Great Vibes", cursive;
+    font-weight: 400;
+    font-size: 1.5rem;
+    letter-spacing: 0.04em;
+    color: #999;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .site-header .header-nav {
+    margin-left: auto;
+    padding-right: 30px;
+    display: flex;
+    align-items: center;
+    gap: 36px;
+  }
+  .site-header .nav-icon-link {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    opacity: 0.85;
+    transition: opacity 0.2s ease;
+  }
+  .site-header .nav-icon-link:hover {
+    opacity: 1;
+  }
+  .site-header .nav-icon-link svg {
+    width: 32px;
+    height: 32px;
+    display: block;
+  }
+
+  @media (max-width: 640px) {
+    .site-header .center-tagline {
+      display: none;
+    }
+    .site-header {
+      padding: 0 0.75rem;
+      min-height: 52px;
+    }
+    .site-header .brand {
+      padding-left: 0;
+      gap: 0.25rem;
+    }
+    .site-header .brand-icon {
+      width: 48px;
+      height: 48px;
+    }
+    .site-header .brand-orbit {
+      font-size: 12px;
+      letter-spacing: 3px;
+    }
+    .site-header .brand-dust {
+      font-size: 11px;
+      letter-spacing: 5px;
+    }
+    .site-header .header-nav {
+      padding-right: 0;
+      gap: 20px;
+    }
+    .site-header .nav-icon-link svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
+</style>

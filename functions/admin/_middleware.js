@@ -1,9 +1,7 @@
-import { jwtVerify, parseCookies } from '../_jwt.js';
+import { requireAuth } from '../_shared.js';
 
 export async function onRequest(ctx) {
-  const cookies = parseCookies(ctx.request);
-  const token = cookies['auth_token'];
-  const payload = token ? await jwtVerify(token, ctx.env.JWT_SECRET) : null;
+  const payload = await requireAuth(ctx);
 
   if (!payload) {
     const loginUrl = new URL('/login', ctx.request.url);

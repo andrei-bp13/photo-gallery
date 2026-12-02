@@ -1,40 +1,25 @@
 ---
 import photosManifest from "../photos-manifest.json";
-
-const R2_BASE = "https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev";
-
-// Cloudflare Image Resizing: orbitdust.art has Transformations enabled, so
-// /cdn-cgi/image/<opts>/<source> resizes + re-encodes (AVIF/WebP via format=auto)
-// on the fly and edge-caches the result. Absolute base so it works even if the
-// page is opened on the *.pages.dev URL.
-const SITE_BASE = "https://orbitdust.art";
-const CF_WIDTHS = [400, 600, 900, 1280];
-function cfImg(name: string, w: number) {
-	return `${SITE_BASE}/cdn-cgi/image/width=${w},quality=80,format=auto/${R2_BASE}/${encodeURIComponent(name)}`;
-}
-function cfSrcset(name: string) {
-	return CF_WIDTHS.map((w) => `${cfImg(name, w)} ${w}w`).join(", ");
-}
-// Portrait fills 1 of 4 columns (~25vw mobile / ~285px desktop); landscape fills 2 (~50vw / ~575px).
-const PORTRAIT_SIZES = "(max-width: 640px) 25vw, 285px";
-const LANDSCAPE_SIZES = "(max-width: 640px) 50vw, 575px";
+import SiteHeader from "../components/SiteHeader.astro";
+import "../styles/fonts.css";
+import {
+	R2_BASE,
+	PORTRAIT_SIZES,
+	LANDSCAPE_SIZES,
+	r2Url,
+	cfImg,
+	cfSrcset,
+	photoLabel,
+	shuffle,
+	packRows,
+} from "../lib/gallery";
 
 // Load photo list from the committed manifest — no local filesystem access needed.
 // All images are served from Cloudflare R2.
 const sized = photosManifest.map(({ name, landscape }) => {
-	const url = `${R2_BASE}/${encodeURIComponent(name)}`;
+	const url = r2Url(name);
 	return { src: url, slideSrc: url, fullSrc: url, landscape, name };
 });
-
-// Shuffle (Fisher-Yates) — used for the slideshow order.
-function shuffle<T>(arr: T[]): T[] {
-	const out = [...arr];
-	for (let i = out.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1));
-		[out[i], out[j]] = [out[j], out[i]];
-	}
-	return out;
-}
 
 // Gallery order is randomized; the client re-shuffles on every page load too,
 // so this build-time order is just the initial (hidden) placeholder.
@@ -43,39 +28,10 @@ const gallery = shuffle(sized);
 // 600px variant for the tiny camera LCD, with the full-size original as a fallback.
 const slideshow = shuffle(sized.filter((p) => p.landscape)).map((p) => ({ thumb: cfImg(p.name, 600), full: p.fullSrc }));
 
-// Group into rows: a landscape photo takes the space of two portraits,
-// so each row holds either 4 portraits, or 2 portraits + 1 landscape.
-type Row = { items: typeof gallery; cols: number };
-const rows: Row[] = [];
-let row: typeof gallery = [];
-let used = 0;
-let landscapeLeftNext = true;
-function arrangeRow(r: typeof gallery): typeof gallery {
-	const ls = r.filter(p => p.landscape);
-	const ps = r.filter(p => !p.landscape);
-	if (ls.length > 0 && ps.length > 0) {
-		const result = landscapeLeftNext ? [...ls, ...ps] : [...ps, ...ls];
-		landscapeLeftNext = !landscapeLeftNext;
-		return result;
-	}
-	return [...ls, ...ps];
-}
-for (const photo of gallery) {
-	const cost = photo.landscape ? 2 : 1;
-	if (used + cost > 4) {
-		rows.push({ items: arrangeRow(row), cols: used });
-		row = [];
-		used = 0;
-	}
-	row.push(photo);
-	used += cost;
-}
-if (row.length) {
-	rows.push({ items: arrangeRow(row), cols: used });
-}
+const rows = packRows(gallery, (p) => p.landscape);
 ---
 
-<html lang="en">
+<html lang="en" class="reveal-on">
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/png" href="/favicon-32.png" />
@@ -83,66 +39,23 @@ if (row.length) {
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
 		<!-- Establish the R2 connection early so the first images fetch sooner -->
-		<link rel="preconnect" href="https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev" />
-		<!-- Self-hosted fonts (see @font-face below); preload the above-the-fold ones -->
+		<link rel="preconnect" href={R2_BASE} />
+		<!-- Self-hosted fonts (see src/styles/fonts.css); preload the above-the-fold ones -->
 		<link rel="preload" as="font" type="font/woff2" href="/fonts/orbitron.woff2" crossorigin />
 		<link rel="preload" as="font" type="font/woff2" href="/fonts/greatvibes.woff2" crossorigin />
 		<title>Orbit Dust</title>
-		<script is:inline>
-			if ('serviceWorker' in navigator) {
-				navigator.serviceWorker.register('/sw.js').catch(() => {});
-			}
-			// Enable the gallery reveal animation only when JS is active (the gallery
-			// already needs JS to lazy-load images, so this adds no new failure mode).
-			// Set in <head> so the hidden state applies from first paint — no flash.
-			document.documentElement.classList.add('reveal-on');
-		</script>
+		<noscript>
+			<style>.reveal-on .grid-item { opacity: 1 !important; transform: none !important; }</style>
+		</noscript>
 	</head>
 	<body>
-
-		<header class="site-header">
-			<div class="brand">
-				<svg class="brand-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-					<ellipse cx="24" cy="25" rx="22" ry="7" stroke="#c9a84c" stroke-width="1" />
-					<circle cx="40" cy="21.5" r="1.5" fill="#c9a84c" />
-					<g fill="#c9a84c">
-						<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(0 24 25)" />
-						<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(60 24 25)" />
-						<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(120 24 25)" />
-						<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(180 24 25)" />
-						<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(240 24 25)" />
-						<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(300 24 25)" />
-					</g>
-				</svg>
-					<span class="brand-text">
-						<span class="brand-line brand-orbit">ORBIT</span>
-						<span class="brand-line brand-dust">DUST</span>
-					</span>
-				</div>
-				<span class="center-tagline">Just light. Caught in orbit.</span>
-				<nav class="header-nav">
-					<a class="nav-icon-link" href="https://www.instagram.com/orbitdust" target="_blank" rel="noopener" aria-label="Instagram">
-						<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
-							<rect x="6" y="6" width="88" height="88" rx="24" ry="24" stroke="#c9a84c" stroke-width="7" />
-							<circle cx="50" cy="52" r="22" stroke="#c9a84c" stroke-width="7" />
-							<circle cx="74" cy="28" r="5.5" fill="#c9a84c" />
-						</svg>
-					</a>
-					<a class="nav-icon-link" href="/about" aria-label="About">
-						<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
-							<circle cx="50" cy="50" r="44" stroke="#c9a84c" stroke-width="7" />
-							<circle cx="50" cy="28" r="5" fill="#c9a84c" />
-							<line x1="50" y1="42" x2="50" y2="72" stroke="#c9a84c" stroke-width="7" stroke-linecap="round" />
-						</svg>
-					</a>
-				</nav>
-			</header>
+		<SiteHeader />
 
 		<main>
 			<section class="camera-section" aria-label="Featured slideshow">
 				<div class="camera">
-					<img class="camera-outline" src="/camera-outline.png" alt="" draggable="false" oncontextmenu="return false" ondragstart="return false" />
-					<div class="camera-screen" id="camera-screen" oncontextmenu="return false">
+					<img class="camera-outline" src="/camera-outline.png" alt="" draggable="false" />
+					<div class="camera-screen" id="camera-screen">
 						{slideshow.map((s, i) => (
 							<div class="slide" data-index={i}>
 								<img
@@ -151,9 +64,6 @@ if (row.length) {
 									data-full={s.full}
 									alt=""
 									draggable="false"
-									onerror="if(this.dataset.full){var f=this.dataset.full;this.dataset.full='';this.src=f}"
-									oncontextmenu="return false"
-									ondragstart="return false"
 								/>
 								<span class="af-grid">
 									{Array.from({ length: 9 }).map(() => <span class="af-cell"></span>)}
@@ -165,8 +75,8 @@ if (row.length) {
 			</section>
 
 			<section class="gallery">
-				<div class="filter-bar" role="tablist" aria-label="Filter photos by tag">
-					<button class="filter-btn active" data-tag="all" aria-label="filter by: all">
+				<div class="filter-bar" role="group" aria-label="Filter photos by tag">
+					<button class="filter-btn active" type="button" data-tag="all" aria-label="filter by: all" aria-pressed="true">
 						<span class="tooltip">filter by: all</span>
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 							<rect x="3" y="3" width="8" height="8" rx="1.5" />
@@ -283,12 +193,13 @@ if (row.length) {
 					<div class="grid-row" style={`--cols: ${r.cols}`}>
 						{r.items.map((photo) => (
 							<button
+								type="button"
 								class:list={["grid-item", photo.landscape ? "landscape" : "portrait"]}
 								data-full={photo.fullSrc}
 								data-filename={photo.name}
+								aria-label={`View photo: ${photoLabel(photo.name)}`}
 							>
 								<img
-									src=""
 									data-src={photo.fullSrc}
 									data-srcset={cfSrcset(photo.name)}
 									sizes={photo.landscape ? LANDSCAPE_SIZES : PORTRAIT_SIZES}
@@ -296,9 +207,6 @@ if (row.length) {
 									height={photo.landscape ? 450 : 800}
 									alt=""
 									draggable="false"
-									onerror="this.srcset=''"
-									oncontextmenu="return false"
-									ondragstart="return false"
 								/>
 							</button>
 						))}
@@ -307,19 +215,34 @@ if (row.length) {
 			</section>
 		</main>
 
-		<div class="lightbox" id="lightbox">
-			<img id="lightbox-img" src="" alt="" />
+		<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" aria-hidden="true">
+			<button class="lightbox-close" id="lightbox-close" type="button" aria-label="Close photo viewer">×</button>
+			<img id="lightbox-img" alt="" />
 			<div class="enhance-overlay" id="enhance-overlay"><span class="enhance-text" id="enhance-text"></span></div>
 			<div class="lightbox-controls">
-				<button class="lightbox-nav prev" id="lightbox-prev" aria-label="Previous photo"><span>‹</span></button>
+				<button class="lightbox-nav prev" id="lightbox-prev" type="button" aria-label="Previous photo"><span>‹</span></button>
 				<button class="enhance-btn" id="lightbox-enhance" type="button">enhance</button>
-				<button class="lightbox-nav next" id="lightbox-next" aria-label="Next photo"><span>›</span></button>
+				<button class="lightbox-nav next" id="lightbox-next" type="button" aria-label="Next photo"><span>›</span></button>
 			</div>
 		</div>
 	</body>
 </html>
 
 <script>
+	import {
+		PORTRAIT_SIZES,
+		LANDSCAPE_SIZES,
+		r2Url,
+		cfImg,
+		cfSrcset,
+		photoLabel,
+		shuffle as clientShuffle,
+		packRows,
+	} from "../lib/gallery";
+
+	if ("serviceWorker" in navigator) {
+		navigator.serviceWorker.register("/sw.js").catch(() => {});
+	}
 
 	// ── Filter setup ─────────────────────────────────────────────────────────
 	const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>(".filter-btn"));
@@ -333,31 +256,29 @@ if (row.length) {
 
 	// ── Gallery items ─────────────────────────────────────────────────────────
 	let galleryItems = Array.from(document.querySelectorAll<HTMLButtonElement>(".grid-item"));
+	let visibleItems: HTMLButtonElement[] = [...galleryItems];
 	let photoSrcs: string[] = [];     // fullscreen display URLs (Cloudflare-resized)
 	let photoFulls: string[] = [];    // original R2 URLs, used as a fallback
 	let photoNames: string[] = [];    // filenames, used to build the "enhance" URL
 	const gallerySection = document.querySelector<HTMLElement>(".gallery")!;
 
-	const R2_BASE = "https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev";
-	const r2 = (name: string) => `${R2_BASE}/${encodeURIComponent(name)}`;
+	// Deterrent against casual right-click save / drag-out without inline event handlers.
+	document.querySelector(".camera")?.addEventListener("contextmenu", (e) => e.preventDefault());
+	document.querySelector(".camera")?.addEventListener("dragstart", (e) => e.preventDefault());
+	gallerySection.addEventListener("contextmenu", (e) => {
+		if ((e.target as HTMLElement)?.closest(".grid-item")) e.preventDefault();
+	});
+	gallerySection.addEventListener("dragstart", (e) => {
+		if ((e.target as HTMLElement)?.closest(".grid-item")) e.preventDefault();
+	});
 
-	// Cloudflare Image Resizing (Transformations enabled on orbitdust.art).
-	const SITE_BASE = "https://orbitdust.art";
-	const CF_WIDTHS = [400, 600, 900, 1280];
-	const cfImg = (name: string, w: number) =>
-		`${SITE_BASE}/cdn-cgi/image/width=${w},quality=80,format=auto/${r2(name)}`;
-	const cfSrcset = (name: string) => CF_WIDTHS.map((w) => `${cfImg(name, w)} ${w}w`).join(", ");
-	const PORTRAIT_SIZES = "(max-width: 640px) 25vw, 285px";
-	const LANDSCAPE_SIZES = "(max-width: 640px) 50vw, 575px";
-
-	function clientShuffle<T>(arr: T[]): T[] {
-		const out = [...arr];
-		for (let i = out.length - 1; i > 0; i--) {
-			const j = Math.floor(Math.random() * (i + 1));
-			[out[i], out[j]] = [out[j], out[i]];
-		}
-		return out;
-	}
+	// Event delegation for gallery item clicks -> opens lightbox at index within active filter.
+	gallerySection.addEventListener("click", (e) => {
+		const btn = (e.target as HTMLElement)?.closest<HTMLButtonElement>(".grid-item");
+		if (!btn) return;
+		const idx = visibleItems.indexOf(btn);
+		if (idx !== -1) show(idx, 0, btn);
+	});
 
 	// ── Lazy-load via IntersectionObserver (avoids browser evicting images on scroll) ──
 	const lazyObs = new IntersectionObserver((entries) => {
@@ -398,42 +319,66 @@ if (row.length) {
 		});
 	}, { rootMargin: '0px 0px -5% 0px', threshold: 0.01 });
 
+	function attachGridImgError(img: HTMLImageElement) {
+		if (img.dataset.errWired) return;
+		img.dataset.errWired = "1";
+		img.addEventListener("error", () => {
+			if (img.srcset) img.srcset = "";
+		});
+	}
+
+	function attachSlideImgError(img: HTMLImageElement) {
+		if (img.dataset.errWired) return;
+		img.dataset.errWired = "1";
+		img.addEventListener("error", () => {
+			if (img.dataset.full) {
+				const f = img.dataset.full;
+				img.dataset.full = "";
+				img.src = f;
+			}
+		});
+	}
+
 	// Build a gallery grid-item button from a snapshot entry { name, landscape }.
 	function buildGridItem(photo: { name: string; landscape: boolean }): HTMLButtonElement {
 		const btn = document.createElement("button");
+		btn.type = "button";
 		btn.className = `grid-item ${photo.landscape ? "landscape" : "portrait"}`;
-		btn.dataset.full = r2(photo.name);
+		btn.dataset.full = r2Url(photo.name);
 		btn.dataset.filename = photo.name;
+		btn.setAttribute("aria-label", `View photo: ${photoLabel(photo.name)}`);
 		const img = document.createElement("img");
-		img.src = "";
-		img.dataset.src = r2(photo.name);
+		img.dataset.src = r2Url(photo.name);
 		img.dataset.srcset = cfSrcset(photo.name);
 		img.sizes = photo.landscape ? LANDSCAPE_SIZES : PORTRAIT_SIZES;
 		img.width = photo.landscape ? 800 : 600;
 		img.height = photo.landscape ? 450 : 800;
 		img.alt = "";
 		img.draggable = false;
-		img.setAttribute("onerror", "this.srcset=''");
-		img.setAttribute("oncontextmenu", "return false");
-		img.setAttribute("ondragstart", "return false");
+		attachGridImgError(img);
 		btn.appendChild(img);
 		return btn;
 	}
 
-	// (Re)bind lazy-load + reveal + lightbox click to the current galleryItems and
-	// rebuild the photoSrcs index. Runs on first load and after a snapshot refresh.
-	function wireGalleryItems() {
+	function syncLightboxIndex() {
 		// Fullscreen shows a Cloudflare-resized 1600px variant (≈80KB vs the ~360KB
 		// original); the original stays as a per-image fallback if a transform fails.
-		photoSrcs = galleryItems.map((item) => cfImg(item.dataset.filename ?? "", 1600));
-		photoFulls = galleryItems.map((item) => item.dataset.full ?? "");
-		photoNames = galleryItems.map((item) => item.dataset.filename ?? "");
-		galleryItems.forEach((item, i) => {
+		photoSrcs = visibleItems.map((item) => cfImg(item.dataset.filename ?? "", 1600));
+		photoFulls = visibleItems.map((item) => item.dataset.full ?? "");
+		photoNames = visibleItems.map((item) => item.dataset.filename ?? "");
+	}
+
+	// (Re)bind lazy-load + reveal observers to the current galleryItems.
+	function wireGalleryItems() {
+		galleryItems.forEach((item) => {
 			const img = item.querySelector("img");
-			if (img) lazyObs.observe(img);
+			if (img) {
+				attachGridImgError(img);
+				lazyObs.observe(img);
+			}
 			revealObs.observe(item);
-			item.addEventListener("click", () => show(i));
 		});
+		syncLightboxIndex();
 	}
 
 	// Replace the whole gallery with photos from the live snapshot, preserving the
@@ -454,46 +399,20 @@ if (row.length) {
 		applyFilter(tag);
 	}
 
-	function packIntoRows(items: HTMLButtonElement[]) {
-		const result: { items: HTMLButtonElement[]; cols: number }[] = [];
-		let i = 0;
-		let lLeft = true;
-		while (i < items.length) {
-			const chunk: HTMLButtonElement[] = [];
-			let cols = 0;
-			while (i < items.length) {
-				const cost = items[i].classList.contains("landscape") ? 2 : 1;
-				if (cols + cost > 4) break;
-				chunk.push(items[i]);
-				cols += cost;
-				i++;
-			}
-			const ls = chunk.filter(a => a.classList.contains("landscape"));
-			const ps = chunk.filter(a => !a.classList.contains("landscape"));
-			let arranged: HTMLButtonElement[];
-			if (ls.length > 0 && ps.length > 0) {
-				arranged = lLeft ? [...ls, ...ps] : [...ps, ...ls];
-				lLeft = !lLeft;
-			} else {
-				arranged = [...ls, ...ps];
-			}
-			result.push({ items: arranged, cols });
-		}
-		return result;
-	}
-
 	function applyFilter(tag: string) {
-		const visible = (tag === "all" || !tagsLoaded)
-			? galleryItems
+		visibleItems = (tag === "all" || !tagsLoaded)
+			? [...galleryItems]
 			: galleryItems.filter(item => {
 				const tags = tagMap.get(item.dataset.filename ?? "") ?? [];
 				return tags.includes(tag);
 			});
 
+		syncLightboxIndex();
+
 		gallerySection.querySelectorAll<HTMLElement>(".grid-row").forEach(r => r.remove());
 
 		const frag = document.createDocumentFragment();
-		for (const { items, cols } of packIntoRows(visible)) {
+		for (const { items, cols } of packRows(visibleItems, (item) => item.classList.contains("landscape"))) {
 			const div = document.createElement("div");
 			div.className = "grid-row";
 			div.style.setProperty("--cols", String(cols));
@@ -575,8 +494,14 @@ if (row.length) {
 	function sleep(ms: number) { return new Promise<void>(r => setTimeout(r, ms)); }
 
 	function setOnlyActive(btn: HTMLButtonElement | null) {
-		filterBtns.forEach(b => b.classList.remove("active"));
-		btn?.classList.add("active");
+		filterBtns.forEach(b => {
+			b.classList.remove("active");
+			b.setAttribute("aria-pressed", "false");
+		});
+		if (btn) {
+			btn.classList.add("active");
+			btn.setAttribute("aria-pressed", "true");
+		}
 	}
 
 	// Trigger the hover animation for a regular button for one cycle
@@ -645,8 +570,7 @@ if (row.length) {
 		}
 
 		// ── End: activate selected category, play its icon animation ─────────
-		filterBtns.forEach(b => b.classList.remove("active"));
-		winner.classList.add("active");
+		setOnlyActive(winner);
 		applyFilter(winner.dataset.tag ?? "all");
 		playIconOnce(winner);
 		dieRunning = false;
@@ -690,8 +614,10 @@ if (row.length) {
 
 	const prevBtn = document.getElementById("lightbox-prev") as HTMLButtonElement;
 	const nextBtn = document.getElementById("lightbox-next") as HTMLButtonElement;
+	const closeBtn = document.getElementById("lightbox-close") as HTMLButtonElement;
 
 	let currentIndex = 0;
+	let lastTrigger: HTMLElement | null = null;
 
 	// Lock background scroll while the lightbox is open; compensate for the
 	// scrollbar width so the page behind doesn't shift when it disappears.
@@ -707,6 +633,7 @@ if (row.length) {
 
 	// Warm (and pre-decode) the neighbouring photos so navigation is instant.
 	function preloadAdjacent() {
+		if (photoSrcs.length < 2) return;
 		[currentIndex + 1, currentIndex - 1].forEach((i) => {
 			const im = new Image();
 			im.src = photoSrcs[(i + photoSrcs.length) % photoSrcs.length];
@@ -730,21 +657,28 @@ if (row.length) {
 
 	// direction: +1 = next (new photo slides in from the right), -1 = prev (from
 	// the left), 0 = opening from the gallery (no slide).
-	function show(index: number, direction = 0) {
+	function show(index: number, direction = 0, trigger?: HTMLElement) {
+		if (!photoSrcs.length) return;
 		const wasOpen = lightbox.classList.contains("open");
+		if (!wasOpen) lastTrigger = trigger ?? (document.activeElement as HTMLElement | null);
 		currentIndex = (index + photoSrcs.length) % photoSrcs.length;
 		lightbox.classList.add("open");
+		lightbox.setAttribute("aria-hidden", "false");
 		lightbox.classList.remove("enhancing");   // changing photo cancels any enhance
-		if (!wasOpen) lockScroll();
+		if (!wasOpen) {
+			lockScroll();
+			closeBtn.focus();
+		}
 		const idx = currentIndex;
 		const src = photoSrcs[idx];
+		lightboxImg.alt = photoLabel(photoNames[idx] ?? "");
 
 		if (direction === 0) {
 			// Opening: show the gallery's already-loaded thumbnail instantly (no blank
 			// wait while the full AVIF downloads), then quietly upgrade to the full
 			// display image once it's decoded. Setting this photo's thumb right away
 			// also means the previous photo is never shown.
-			const thumb = galleryItems[idx]?.querySelector("img")?.currentSrc || "";
+			const thumb = visibleItems[idx]?.querySelector("img")?.currentSrc || "";
 			applyImage(thumb || src, 0);
 			if (thumb && thumb !== src) {
 				const pre = new Image();
@@ -770,14 +704,22 @@ if (row.length) {
 
 	function close() {
 		lightbox.classList.remove("open");
+		lightbox.setAttribute("aria-hidden", "true");
 		lightbox.classList.remove("enhancing");
-		lightboxImg.src = "";
+		lightboxImg.removeAttribute("src");
 		lightboxImg.classList.remove("slide-r", "slide-l");
 		lightboxImg.style.transform = "";
 		lightboxImg.style.opacity = "";
 		lightboxImg.style.transition = "";
 		unlockScroll();
+		lastTrigger?.focus();
+		lastTrigger = null;
 	}
+
+	closeBtn.addEventListener("click", (e) => {
+		e.stopPropagation();
+		close();
+	});
 
 	// NOTE: gallery wiring (which triggers the reveal animation) is intentionally
 	// deferred to the bootstrap below. If we revealed the static gallery now and a
@@ -860,12 +802,17 @@ if (row.length) {
 		lightboxImg.style.transition = "transform 0.16s ease-out, opacity 0.16s ease-out";
 		lightboxImg.style.transform = `translateX(${dir > 0 ? -w : w}px)`;
 		lightboxImg.style.opacity = "0";
+		let called = false;
 		const onDone = () => {
+			if (called) return;
+			called = true;
+			clearTimeout(fallbackTimer);
 			lightboxImg.removeEventListener("transitionend", onDone);
 			// Leave the (now off-screen, opacity 0) old image as-is; show() decodes the
 			// new image then swaps it in via applyImage, so the old one never reappears.
 			show(currentIndex + dir, dir);
 		};
+		const fallbackTimer = setTimeout(onDone, 220);
 		lightboxImg.addEventListener("transitionend", onDone, { once: true });
 	}
 
@@ -995,9 +942,7 @@ if (row.length) {
 			img.dataset.full = s.full;
 			img.alt = "";
 			img.draggable = false;
-			img.setAttribute("onerror", "if(this.dataset.full){var f=this.dataset.full;this.dataset.full='';this.src=f}");
-			img.setAttribute("oncontextmenu", "return false");
-			img.setAttribute("ondragstart", "return false");
+			attachSlideImgError(img);
 			const afGrid = document.createElement("span");
 			afGrid.className = "af-grid";
 			for (let k = 0; k < 9; k++) {
@@ -1013,12 +958,16 @@ if (row.length) {
 		startSlideshow();
 	}
 
+	document.querySelectorAll<HTMLImageElement>("#camera-screen .slide img").forEach(attachSlideImgError);
 	startSlideshow();
 
 	// ── Sync gallery + slideshow with the live snapshot (regenerated by the admin
 	//    "Clear cache + refresh database" button). Falls back to the static build. ──
 
-	// Filename set the server rendered the slideshow with (rebuild only if it changed).
+	// Filename set the server rendered the gallery & slideshow with.
+	const ssrGalleryKey = galleryItems
+		.map(item => `${item.dataset.filename || ""}:${item.classList.contains("landscape") ? 1 : 0}`)
+		.sort().join("|");
 	const ssrSlideKey = Array.from(document.querySelectorAll<HTMLImageElement>("#camera-screen .slide img"))
 		.map(img => decodeURIComponent((img.dataset.full || "").split("/").pop() || ""))
 		.sort().join("|");
@@ -1033,17 +982,25 @@ if (row.length) {
 					photos.forEach(p => tagMap.set(p.name, p.tags || []));
 					tagsLoaded = true;
 
-					// Always rebuild so the gallery gets a fresh random order on every
-					// load (and picks up any added/removed photos). The gallery stays
-					// hidden until this completes, so there's no flash.
-					rebuildGallery(photos);
+					const snapGalleryKey = photos
+						.map(p => `${p.name}:${p.landscape ? 1 : 0}`)
+						.sort().join("|");
+
+					if (snapGalleryKey === ssrGalleryKey) {
+						// Same photo set as SSR: shuffle existing DOM nodes in place (no teardown).
+						galleryItems = clientShuffle(galleryItems);
+						wireGalleryItems();
+						applyFilter("all");
+					} else {
+						rebuildGallery(photos);
+					}
 
 					// Slideshow: only rebuild if the landscape set actually changed.
 					const snapSlideKey = photos.filter(p => p.landscape).map(p => p.name).sort().join("|");
 					if (snapSlideKey !== ssrSlideKey) {
 						rebuildSlideshow(
 							clientShuffle(photos.filter(p => p.landscape))
-								.map(p => ({ thumb: cfImg(p.name, 600), full: r2(p.name) }))
+								.map(p => ({ thumb: cfImg(p.name, 600), full: r2Url(p.name) }))
 						);
 					}
 					return;
@@ -1063,22 +1020,6 @@ if (row.length) {
 </script>
 
 <style is:global>
-	/* Self-hosted fonts — same-origin, no render-blocking Google Fonts request */
-	@font-face {
-		font-family: "Orbitron";
-		font-style: normal;
-		font-weight: 400 900;
-		font-display: swap;
-		src: url("/fonts/orbitron.woff2") format("woff2");
-	}
-	@font-face {
-		font-family: "Great Vibes";
-		font-style: normal;
-		font-weight: 400;
-		font-display: swap;
-		src: url("/fonts/greatvibes.woff2") format("woff2");
-	}
-
 	:root {
 		color-scheme: dark;
 		font-family: "Segoe UI", system-ui, sans-serif;
@@ -1104,115 +1045,6 @@ if (row.length) {
      re-created in JS when the live snapshot loads (scoped styles would only
      match the server-rendered elements, breaking dimensions + the slide effect). -->
 <style is:global>
-	.site-header {
-		position: sticky;
-		top: 0;
-		z-index: 50;
-		display: flex;
-		align-items: center;
-		min-height: 64px;
-		padding: 0 2rem;
-		background: #111111;
-		border-bottom: 1px solid #333333;
-	}
-	.brand {
-		display: flex;
-		align-items: center;
-		gap: 0.36rem;
-		padding-left: 30px;
-	}
-	.brand-icon {
-		width: 78px;
-		height: 78px;
-		flex-shrink: 0;
-	}
-	.brand-text {
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		line-height: 1.05;
-	}
-	.brand-line {
-		font-family: "Orbitron", sans-serif;
-		font-weight: 700;
-	}
-	.brand-orbit {
-		font-size: 17px;
-		letter-spacing: 4px;
-		color: #c9a84c;
-	}
-	.brand-dust {
-		font-size: 15px;
-		letter-spacing: 7px;
-		color: rgba(201, 168, 76, 0.7);
-	}
-	.header-nav {
-		margin-left: auto;
-		padding-right: 30px;
-		display: flex;
-		align-items: center;
-		gap: 36px;
-	}
-	.nav-icon-link {
-		display: flex;
-		align-items: center;
-		text-decoration: none;
-		opacity: 0.85;
-		transition: opacity 0.2s ease;
-	}
-	.nav-icon-link:hover {
-		opacity: 1;
-	}
-	.nav-icon-link svg {
-		width: 32px;
-		height: 32px;
-		display: block;
-	}
-	.center-tagline {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		transform: translate(-50%, -50%);
-		font-family: "Great Vibes", cursive;
-		font-weight: 400;
-		font-size: 1.5rem;
-		letter-spacing: 0.04em;
-		color: #999;
-		white-space: nowrap;
-	}
-	@media (max-width: 640px) {
-		.center-tagline {
-			display: none;
-		}
-		.site-header {
-			padding: 0 0.75rem;
-			min-height: 52px;
-		}
-		.brand {
-			padding-left: 0;
-			gap: 0.25rem;
-		}
-		.brand-icon {
-			width: 48px;
-			height: 48px;
-		}
-		.brand-orbit {
-			font-size: 12px;
-			letter-spacing: 3px;
-		}
-		.brand-dust {
-			font-size: 11px;
-			letter-spacing: 5px;
-		}
-		.header-nav {
-			padding-right: 0;
-			gap: 20px;
-		}
-		.nav-icon-link svg {
-			width: 24px;
-			height: 24px;
-		}
-	}
 
 	/* --- Camera + slideshow --- */
 	.camera-section {
@@ -1582,6 +1414,28 @@ if (row.length) {
 	.lightbox.open {
 		opacity: 1;
 		visibility: visible;
+	}
+	.lightbox-close {
+		position: absolute;
+		top: 1.25rem;
+		right: 1.5rem;
+		z-index: 103;
+		background: transparent;
+		border: none;
+		color: rgba(255, 255, 255, 0.55);
+		font-size: 2rem;
+		line-height: 1;
+		width: 2.75rem;
+		height: 2.75rem;
+		display: grid;
+		place-items: center;
+		cursor: pointer;
+		transition: color 0.2s ease;
+	}
+	.lightbox-close:hover,
+	.lightbox-close:focus-visible {
+		color: #fff;
+		outline: none;
 	}
 	.lightbox img {
 		max-width: 92vw;

@@ -1,26 +1,61 @@
 // Service Worker: cache R2 gallery images for instant scroll-back on mobile
-const CACHE = 'orbit-dust-v1';
+const CACHE = 'orbit-dust-v2';
+const MAX_ENTRIES = 180;
+const ALLOWED_IMAGE_HOSTS = new Set([
+  'pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev',
+  'orbitdust.art',
+]);
 
 self.addEventListener('install', () => self.skipWaiting());
 
-self.addEventListener('activate', e => {
-    e.waitUntil(self.clients.claim());
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
-self.addEventListener('fetch', event => {
-    const { url } = event.request;
-    if (!url.includes('r2.dev') || !url.endsWith('.webp')) return;
+function isCacheableImage(request) {
+  if (request.method !== 'GET') return false;
+  let parsed;
+  try {
+    parsed = new URL(request.url);
+  } catch {
+    return false;
+  }
+  if (!parsed.pathname.endsWith('.webp')) return false;
+  if (parsed.hostname === 'pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev') return true;
+  if (
+    (ALLOWED_IMAGE_HOSTS.has(parsed.hostname) || parsed.origin === self.location.origin) &&
+    parsed.pathname.startsWith('/cdn-cgi/image/')
+  ) {
+    return true;
+  }
+  return false;
+}
 
-    event.respondWith(
-        caches.open(CACHE).then(async cache => {
-            const cached = await cache.match(event.request);
-            if (cached) return cached;
+async function trimCache(cache) {
+  const keys = await cache.keys();
+  if (keys.length <= MAX_ENTRIES) return;
+  const excess = keys.length - MAX_ENTRIES;
+  await Promise.all(keys.slice(0, excess).map((k) => cache.delete(k)));
+}
 
-            const response = await fetch(event.request);
-            if (response.ok || response.type === 'opaque') {
-                cache.put(event.request, response.clone());
-            }
-            return response;
-        }).catch(() => fetch(event.request))
-    );
+self.addEventListener('fetch', (event) => {
+  if (!isCacheableImage(event.request)) return;
+
+  event.respondWith(
+    caches.open(CACHE).then(async (cache) => {
+      const cached = await cache.match(event.request);
+      if (cached) return cached;
+
+      const response = await fetch(event.request);
+      if (response.ok || response.type === 'opaque') {
+        await cache.put(event.request, response.clone());
+        trimCache(cache).catch(() => {});
+      }
+      return response;
+    }).catch(() => fetch(event.request))
+  );
 });

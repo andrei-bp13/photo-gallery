@@ -10,3 +10,6 @@ database_id = "47ff916c-b53f-4e68-8723-a556e483edaf"
 [[r2_buckets]]
 binding = "R2"
 bucket_name = "orbitdust-photos"
+
+[vars]
+R2_PUBLIC_URL = "https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev"

@@ -1,43 +1,52 @@
-# Astro Starter Kit: Minimal
+# Orbit Dust — Photo Gallery
 
-```sh
-npm create astro@latest -- --template minimal
+Personal photo gallery built with **Astro** and **Cloudflare Pages** (Pages Functions, D1, R2, and Cloudflare Image Resizing).
+
+## Architecture
+
+- **Frontend (`src/`)**: Static Astro pages (`/`, `/about`, `/login`, `/admin`) with self-hosted fonts and a service worker (`public/sw.js`) for bounded image caching.
+- **API & Auth (`functions/`)**: Cloudflare Pages Functions with centralized auth & same-origin CSRF middleware (`functions/api/_middleware.js`), JWT (`HS256`) sessions, D1 photo metadata, and R2 object storage.
+- **Manifest Snapshot (`scripts/generate-manifest.mjs`)**: Runs on `prebuild` to sync `src/photos-manifest.json` from the live R2 `gallery-manifest.json` snapshot.
+
+## Environment Variables (Cloudflare Pages Secrets)
+
+Configure these in Cloudflare Pages → Settings → Environment variables (or `.dev.vars` locally):
+
+| Variable | Description |
+| --- | --- |
+| `JWT_SECRET` | Random high-entropy secret (≥ 32 bytes) used to sign `HS256` session cookies. |
+| `AUTH_USERNAME` | Admin login username. |
+| `AUTH_PASSWORD_HASH` | Password hash in `pbkdf2$sha256$<iterations>$<saltHex>$<hashHex>` format (legacy unsalted SHA-256 hex is also accepted for migration). |
+| `R2_PUBLIC_URL` | Optional override for the public R2 bucket URL (default set in `wrangler.toml`). |
+| `PUBLIC_R2_BASE` | Optional build-time override for the public R2 base URL. |
+| `PUBLIC_SITE_BASE` | Optional build-time override for the site origin used for `/cdn-cgi/image` (defaults to `https://orbitdust.art`). |
+
+### Generating a PBKDF2 Password Hash
+
+Run with Node.js (≥ 22):
+
+```bash
+node -e "const c=require('crypto');const p=process.argv[1];const s=c.randomBytes(16).toString('hex');const h=c.pbkdf2Sync(p,Buffer.from(s,'hex'),100000,32,'sha256').toString('hex');console.log('pbkdf2$sha256$100000$'+s+'$'+h)" "YOUR_PASSWORD"
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Database Migrations (D1)
 
-## 🚀 Project Structure
+Apply schema and index migrations with Wrangler:
 
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+```bash
+npx wrangler d1 migrations apply orbitdust-db --remote
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Security Notes
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+- HTTP security headers (including CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`) are configured in `public/_headers`.
+- For brute-force protection on `/api/auth`, configure a Cloudflare WAF Rate Limiting rule (e.g., 10 requests / 5 minutes per IP on `POST /api/auth`).
 
-Any static assets, like images, can be placed in the `public/` directory.
+## Commands
 
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+| Command | Action |
+| --- | --- |
+| `npm install` | Install dependencies |
+| `npm run dev` | Start local dev server at `localhost:4321` |
+| `npm run build` | Refresh manifest snapshot and build to `./dist/` |
+| `npm run preview` | Preview the built site locally |

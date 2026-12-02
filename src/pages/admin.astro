@@ -1,4 +1,7 @@
 ---
+import BrandMark from '../components/BrandMark.astro';
+import { ALLOWED_TAGS } from '../lib/gallery';
+import '../styles/fonts.css';
 ---
 <html lang="en">
 <head>
@@ -14,18 +17,7 @@
   <header class="admin-header">
     <div class="brand">
       <a href="/" aria-label="Home">
-        <svg class="brand-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-          <ellipse cx="24" cy="25" rx="22" ry="7" stroke="#c9a84c" stroke-width="1" />
-          <circle cx="40" cy="21.5" r="1.5" fill="#c9a84c" />
-          <g fill="#c9a84c">
-            <path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(0 24 25)" />
-            <path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(60 24 25)" />
-            <path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(120 24 25)" />
-            <path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(180 24 25)" />
-            <path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(240 24 25)" />
-            <path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(300 24 25)" />
-          </g>
-        </svg>
+        <BrandMark />
       </a>
       <span class="brand-text">
         <span class="brand-orbit">ORBIT</span>
@@ -33,19 +25,19 @@
       </span>
       <span class="admin-badge">ADMIN</span>
     </div>
-    <button id="btn-logout" class="logout-btn">LOGOUT</button>
+    <button id="btn-logout" class="logout-btn" type="button">LOGOUT</button>
   </header>
 
   <!-- ── Toast ── -->
-  <div id="toast" class="toast" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- ── Confirm dialog ── -->
-  <div id="confirm-overlay" class="confirm-overlay hidden">
+  <div id="confirm-overlay" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-msg">
     <div class="confirm-box">
       <p id="confirm-msg"></p>
       <div class="confirm-actions">
-        <button id="confirm-cancel" class="btn-outline">CANCEL</button>
-        <button id="confirm-ok" class="btn-gold">CONFIRM</button>
+        <button id="confirm-cancel" class="btn-outline" type="button">CANCEL</button>
+        <button id="confirm-ok" class="btn-gold" type="button">CONFIRM</button>
       </div>
     </div>
   </div>
@@ -55,7 +47,7 @@
 
     <!-- LEFT: Photos List -->
     <aside class="panel panel-left">
-      <select id="view-toggle" class="view-toggle">
+      <select id="view-toggle" class="view-toggle" aria-label="Photo list view">
         <option value="current">Current Photos</option>
         <option value="new">Newly Added</option>
       </select>
@@ -67,31 +59,31 @@
     <!-- CENTER: Preview + Tags -->
     <main class="panel panel-center">
       <div class="preview-pane">
-        <img id="preview-img" class="preview-img hidden" alt="" draggable="false" />
+        <img id="preview-img" class="preview-img hidden" alt="Selected photo preview" draggable="false" />
         <div id="no-selection" class="no-selection">Select a photo to preview</div>
       </div>
       <div class="tags-section">
         <p class="tags-label">TAGS</p>
         <div class="tags-bar">
-          {['people','streetart','nature','animals','objects','buildings'].map(tag => (
+          {ALLOWED_TAGS.map(tag => (
             <label class="tag-label">
               <input type="checkbox" class="tag-cb" value={tag} disabled />
               {tag}
             </label>
           ))}
-          <button id="btn-save-tags" class="btn-save-tags" disabled>SAVE</button>
+          <button id="btn-save-tags" class="btn-save-tags" type="button" disabled>SAVE</button>
         </div>
       </div>
     </main>
 
     <!-- RIGHT: Actions -->
     <aside class="panel panel-right">
-      <button id="btn-edit-tags" class="action-btn" disabled>EDIT TAGS</button>
-      <button id="btn-load-new"  class="action-btn">LOAD NEW</button>
-      <button id="btn-delete"    class="action-btn action-btn--danger" disabled>DELETE SELECTED</button>
-      <button id="btn-publish"   class="action-btn action-btn--publish" disabled>PUBLISH NEW</button>
-      <button id="btn-refresh"   class="action-btn action-btn--refresh">CLEAR CACHE + REFRESH DATABASE</button>
-      <input id="file-input" type="file" multiple accept="image/*" style="display:none" />
+      <button id="btn-edit-tags" class="action-btn" type="button" disabled>EDIT TAGS</button>
+      <button id="btn-load-new"  class="action-btn" type="button">LOAD NEW</button>
+      <button id="btn-delete"    class="action-btn action-btn--danger" type="button" disabled>DELETE SELECTED</button>
+      <button id="btn-publish"   class="action-btn action-btn--publish" type="button" disabled>PUBLISH NEW</button>
+      <button id="btn-refresh"   class="action-btn action-btn--refresh" type="button">CLEAR CACHE + REFRESH DATABASE</button>
+      <input id="file-input" class="hidden" type="file" multiple accept="image/*" />
 
       <div id="publish-progress" class="publish-progress hidden">
         <p id="progress-label" class="progress-label">Preparing…</p>
@@ -106,16 +98,9 @@
 </html>
 
 <style>
-  /* Self-hosted font — same-origin, no render-blocking Google Fonts request */
-  @font-face {
-    font-family: "Orbitron";
-    font-style: normal;
-    font-weight: 400 900;
-    font-display: swap;
-    src: url("/fonts/orbitron.woff2") format("woff2");
-  }
-
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .hidden { display: none !important; }
 
   html, body {
     height: 100%;
@@ -139,7 +124,7 @@
   }
   .brand { display: flex; align-items: center; gap: 0.4rem; }
   .brand a { display: flex; align-items: center; }
-  .brand-icon { width: 44px; height: 44px; }
+  .brand :global(.brand-icon) { width: 44px; height: 44px; }
   .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
   .brand-orbit { font-size: 13px; letter-spacing: 3px; color: #c9a84c; font-weight: 700; }
   .brand-dust  { font-size: 11px; letter-spacing: 5px; color: rgba(201,168,76,0.7); font-weight: 700; }
@@ -191,7 +176,6 @@
     display: flex; align-items: center; justify-content: center;
     z-index: 200;
   }
-  .confirm-overlay.hidden { display: none; }
   .confirm-box {
     background: #111;
     border: 1px solid #c9a84c;
@@ -200,7 +184,7 @@
     width: 90%;
     display: flex; flex-direction: column; gap: 1.5rem;
   }
-  #confirm-msg { font-size: 12px; letter-spacing: 1px; line-height: 1.6; color: #ccc; }
+  #confirm-msg { font-size: 12px; letter-spacing: 1px; line-height: 1.6; color: #ccc; white-space: pre-line; }
   .confirm-actions { display: flex; gap: 1rem; justify-content: flex-end; }
 
   /* ── Layout ── */
@@ -256,17 +240,25 @@
   .empty-msg { color: #555; font-size: 11px; letter-spacing: 1px; padding: 1rem; text-align: center; }
 
   :global(.photo-item) {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-left: 2px solid transparent;
+    font-family: inherit;
+    text-align: left;
     display: flex;
     align-items: center;
     gap: 0.6rem;
     padding: 0.4rem 0.75rem;
-    cursor: default;
-    border-left: 2px solid transparent;
+    cursor: pointer;
     transition: border-color 0.15s, background 0.15s;
     user-select: none;
   }
-  :global(.photo-item *) { cursor: default; user-select: none; }
-  :global(.photo-item:hover) { background: #1e1e1e; }
+  :global(.photo-item:hover),
+  :global(.photo-item:focus-visible) {
+    background: #1e1e1e;
+    outline: none;
+  }
   :global(.photo-item.selected) {
     border-left-color: #c9a84c;
     background: rgba(201,168,76,0.12);
@@ -301,7 +293,6 @@
     display: block;
     user-select: none;
   }
-  .preview-img.hidden { display: none; }
   .no-selection {
     color: #444;
     font-size: 11px;
@@ -414,7 +405,6 @@
 
   /* ── Progress ── */
   .publish-progress { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
-  .publish-progress.hidden { display: none; }
   .progress-label { font-size: 9px; letter-spacing: 1.5px; color: #888; text-align: center; }
   .progress-bar-wrap { height: 2px; background: #2a2a2a; }
   .progress-bar { height: 100%; background: #c9a84c; width: 0%; transition: width 0.3s; }
@@ -434,40 +424,66 @@
     transition: background 0.2s, color 0.2s;
   }
   .btn-gold:hover { background: #c9a84c; color: #111; }
+
+  @media (max-width: 860px) {
+    html, body { overflow: auto; }
+    .admin-layout {
+      grid-template-columns: 1fr;
+      height: auto;
+      overflow: visible;
+    }
+    .panel {
+      border-right: none;
+      border-bottom: 1px solid #2a2a2a;
+    }
+    .panel-left { max-height: 240px; }
+    .preview-pane { min-height: 280px; }
+  }
 </style>
 
 <script>
+interface PhotoItem {
+  id?: string;
+  filename: string;
+  name?: string;
+  url?: string;
+  previewUrl?: string;
+  tags: string[];
+  landscape?: boolean;
+  file?: File;
+}
+
 // ── State ──────────────────────────────────────────────────────────────────
-let currentPhotos = [];    // from D1
-let newPhotos = [];        // { file, previewUrl, name }
-let selectedPhoto = null;  // { id?, filename, url, tags, landscape, isNew, file? }
+let currentPhotos: PhotoItem[] = [];    // from D1
+let newPhotos: PhotoItem[] = [];        // local staged files
+let selectedPhoto: PhotoItem | null = null;
 let activeView = 'current';
 
 // ── DOM refs ───────────────────────────────────────────────────────────────
-const viewToggle     = document.getElementById('view-toggle');
-const photosList     = document.getElementById('photos-list');
-const previewImg     = document.getElementById('preview-img');
-const noSelection    = document.getElementById('no-selection');
-const tagCheckboxes  = [...document.querySelectorAll('.tag-cb')];
-const btnEditTags    = document.getElementById('btn-edit-tags');
-const btnSaveTags    = document.getElementById('btn-save-tags');
-const btnLoadNew     = document.getElementById('btn-load-new');
-const btnDelete      = document.getElementById('btn-delete');
-const btnPublish     = document.getElementById('btn-publish');
-const btnRefresh     = document.getElementById('btn-refresh');
-const fileInput      = document.getElementById('file-input');
-const publishProgress = document.getElementById('publish-progress');
-const progressLabel  = document.getElementById('progress-label');
-const progressBar    = document.getElementById('progress-bar');
-const toast          = document.getElementById('toast');
-const confirmOverlay = document.getElementById('confirm-overlay');
-const confirmMsg     = document.getElementById('confirm-msg');
-const confirmOk      = document.getElementById('confirm-ok');
-const confirmCancel  = document.getElementById('confirm-cancel');
+const viewToggle      = document.getElementById('view-toggle') as HTMLSelectElement;
+const photosList      = document.getElementById('photos-list') as HTMLDivElement;
+const previewImg      = document.getElementById('preview-img') as HTMLImageElement;
+const noSelection     = document.getElementById('no-selection') as HTMLDivElement;
+const tagCheckboxes   = [...document.querySelectorAll<HTMLInputElement>('.tag-cb')];
+const btnEditTags     = document.getElementById('btn-edit-tags') as HTMLButtonElement;
+const btnSaveTags     = document.getElementById('btn-save-tags') as HTMLButtonElement;
+const btnLoadNew      = document.getElementById('btn-load-new') as HTMLButtonElement;
+const btnDelete       = document.getElementById('btn-delete') as HTMLButtonElement;
+const btnPublish      = document.getElementById('btn-publish') as HTMLButtonElement;
+const btnRefresh      = document.getElementById('btn-refresh') as HTMLButtonElement;
+const fileInput       = document.getElementById('file-input') as HTMLInputElement;
+const publishProgress = document.getElementById('publish-progress') as HTMLDivElement;
+const progressLabel   = document.getElementById('progress-label') as HTMLParagraphElement;
+const progressBar     = document.getElementById('progress-bar') as HTMLDivElement;
+const toast           = document.getElementById('toast') as HTMLDivElement;
+const confirmOverlay  = document.getElementById('confirm-overlay') as HTMLDivElement;
+const confirmMsg      = document.getElementById('confirm-msg') as HTMLParagraphElement;
+const confirmOk       = document.getElementById('confirm-ok') as HTMLButtonElement;
+const confirmCancel   = document.getElementById('confirm-cancel') as HTMLButtonElement;
 
 // ── Toast ──────────────────────────────────────────────────────────────────
-let toastTimer;
-function showToast(msg, isError = false) {
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+function showToast(msg: string, isError = false) {
   clearTimeout(toastTimer);
   toast.textContent = msg;
   toast.className = 'toast show' + (isError ? ' error' : '');
@@ -475,20 +491,31 @@ function showToast(msg, isError = false) {
 }
 
 // ── Confirm dialog ─────────────────────────────────────────────────────────
-function confirm(msg) {
+function confirmDialog(msg: string): Promise<boolean> {
   return new Promise(resolve => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     confirmMsg.textContent = msg;
     confirmOverlay.classList.remove('hidden');
-    const done = (result) => {
+    confirmCancel.focus();
+
+    const done = (result: boolean) => {
       confirmOverlay.classList.add('hidden');
       confirmOk.removeEventListener('click', onOk);
       confirmCancel.removeEventListener('click', onCancel);
+      confirmOverlay.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      previouslyFocused?.focus();
       resolve(result);
     };
     const onOk = () => done(true);
     const onCancel = () => done(false);
+    const onBackdrop = (e: MouseEvent) => { if (e.target === confirmOverlay) done(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') done(false); };
+
     confirmOk.addEventListener('click', onOk);
     confirmCancel.addEventListener('click', onCancel);
+    confirmOverlay.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
   });
 }
 
@@ -498,19 +525,25 @@ function renderList() {
   const items = activeView === 'current' ? currentPhotos : newPhotos;
 
   if (items.length === 0) {
-    photosList.innerHTML = `<p class="empty-msg">${activeView === 'current' ? 'No photos yet' : 'No files loaded'}</p>`;
+    const empty = document.createElement('p');
+    empty.className = 'empty-msg';
+    empty.textContent = activeView === 'current' ? 'No photos yet' : 'No files loaded';
+    photosList.appendChild(empty);
     return;
   }
 
   for (const photo of items) {
-    const item = document.createElement('div');
+    const item = document.createElement('button');
+    item.type = 'button';
     item.className = 'photo-item' + (selectedPhoto === photo ? ' selected' : '');
-    item.dataset.id = photo.id || photo.name;
+    item.setAttribute('aria-pressed', String(selectedPhoto === photo));
+    item.dataset.id = photo.id || photo.name || photo.filename;
 
     const name = document.createElement('span');
     name.className = 'photo-name';
-    name.textContent = photo.filename || photo.name;
-    name.title = photo.filename || photo.name;
+    const label = photo.filename || photo.name || '';
+    name.textContent = label;
+    name.title = label;
 
     item.append(name);
     item.addEventListener('click', () => selectPhoto(photo));
@@ -518,14 +551,15 @@ function renderList() {
   }
 }
 
-function selectPhoto(photo) {
+function selectPhoto(photo: PhotoItem) {
   selectedPhoto = photo;
   renderList();
 
   // Preview
   previewImg.classList.remove('hidden');
   noSelection.style.display = 'none';
-  previewImg.src = photo.url || photo.previewUrl;
+  previewImg.src = photo.url || photo.previewUrl || '';
+  previewImg.alt = `Preview of ${photo.filename || photo.name || 'selected photo'}`;
 
   // Tags
   const tags = photo.tags || [];
@@ -569,22 +603,20 @@ viewToggle.addEventListener('change', () => {
 btnLoadNew.addEventListener('click', () => fileInput.click());
 
 fileInput.addEventListener('change', () => {
-  const files = [...fileInput.files];
+  const files = [...(fileInput.files || [])];
   if (!files.length) return;
 
-  // Check for name collisions against already-published photos
-  const existingNames = new Set(currentPhotos.map(p => {
-    const base = p.filename.replace(/\.[^.]+$/, '');
-    return base.toLowerCase();
-  }));
+  // Check for name collisions against already-published photos AND within this batch
+  const existingNames = new Set(currentPhotos.map(p => p.filename.replace(/\.[^.]+$/, '').toLowerCase()));
 
-  const duplicates = [];
-  const accepted = [];
+  const duplicates: string[] = [];
+  const accepted: File[] = [];
   for (const file of files) {
     const base = file.name.replace(/\.[^.]+$/, '').toLowerCase();
     if (existingNames.has(base)) {
       duplicates.push(file.name);
     } else {
+      existingNames.add(base);
       accepted.push(file);
     }
   }
@@ -595,7 +627,7 @@ fileInput.addEventListener('change', () => {
   if (!accepted.length) { fileInput.value = ''; return; }
 
   // Revoke old preview URLs
-  newPhotos.forEach(p => URL.revokeObjectURL(p.previewUrl));
+  newPhotos.forEach(p => { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl); });
   newPhotos = accepted.map(file => ({
     file,
     name: file.name,
@@ -649,6 +681,7 @@ btnSaveTags.addEventListener('click', async () => {
     btnSaveTags.disabled = true;
     btnEditTags.disabled = false;
     showToast('Tags saved');
+    await refreshGallery(true);
   } catch {
     showToast('Failed to save tags', true);
   }
@@ -656,16 +689,17 @@ btnSaveTags.addEventListener('click', async () => {
 
 // ── Delete Selected ────────────────────────────────────────────────────────
 btnDelete.addEventListener('click', async () => {
-  if (!selectedPhoto || activeView === 'new') return;
-  const ok = await confirm(`Delete "${selectedPhoto.filename}"?\nThis cannot be undone.`);
+  if (!selectedPhoto || activeView === 'new' || !selectedPhoto.id) return;
+  const ok = await confirmDialog(`Delete "${selectedPhoto.filename}"?\nThis cannot be undone.`);
   if (!ok) return;
 
   try {
-    const res = await fetch(`/api/photos?id=${encodeURIComponent(selectedPhoto.id)}&filename=${encodeURIComponent(selectedPhoto.filename)}`, {
+    const res = await fetch(`/api/photos?id=${encodeURIComponent(selectedPhoto.id)}`, {
       method: 'DELETE',
     });
     if (!res.ok) throw new Error();
-    currentPhotos = currentPhotos.filter(p => p.id !== selectedPhoto.id);
+    const deletedId = selectedPhoto.id;
+    currentPhotos = currentPhotos.filter(p => p.id !== deletedId);
     selectedPhoto = null;
     previewImg.classList.add('hidden');
     noSelection.style.display = '';
@@ -682,13 +716,13 @@ btnDelete.addEventListener('click', async () => {
 });
 
 // ── Image processing (browser-side) ───────────────────────────────────────
-function processImage(file) {
+function processImage(file: File): Promise<{ blob: Blob; landscape: boolean }> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
       const MAX_FULL = 2400;
-      let { width, height } = img;
+      const { width, height } = img;
       const landscape = width >= height;
 
       let fw = width, fh = height;
@@ -701,7 +735,13 @@ function processImage(file) {
       // Cloudflare Image Resizing (/cdn-cgi/image), so no thumbnail is generated.
       const canvas = document.createElement('canvas');
       canvas.width = fw; canvas.height = fh;
-      canvas.getContext('2d').drawImage(img, 0, 0, fw, fh);
+      const ctx2d = canvas.getContext('2d');
+      if (!ctx2d) {
+        URL.revokeObjectURL(url);
+        reject(new Error('Canvas 2D context unavailable'));
+        return;
+      }
+      ctx2d.drawImage(img, 0, 0, fw, fh);
 
       URL.revokeObjectURL(url);
       canvas.toBlob(blob => {
@@ -719,7 +759,7 @@ function processImage(file) {
 btnPublish.addEventListener('click', async () => {
   if (!newPhotos.length) return;
 
-  const ok = await confirm(`Publish ${newPhotos.length} photo(s) to the gallery?`);
+  const ok = await confirmDialog(`Publish ${newPhotos.length} photo(s) to the gallery?`);
   if (!ok) return;
 
   publishProgress.classList.remove('hidden');
@@ -727,44 +767,36 @@ btnPublish.addEventListener('click', async () => {
   btnLoadNew.disabled = true;
 
   let done = 0;
-  const published = [];
-  const failed = [];
+  const published: PhotoItem[] = [];
+  const failed: string[] = [];
 
-  for (const photo of newPhotos) {
-    const idx = newPhotos.indexOf(photo);
-    progressLabel.textContent = `Processing ${idx + 1} / ${newPhotos.length} — ${photo.name}`;
+  for (let idx = 0; idx < newPhotos.length; idx++) {
+    const photo = newPhotos[idx];
+    const displayName = photo.name || photo.filename;
+    progressLabel.textContent = `Processing ${idx + 1} / ${newPhotos.length} — ${displayName}`;
     progressBar.style.width = `${Math.round((idx / newPhotos.length) * 100)}%`;
 
     try {
+      if (!photo.file) throw new Error('Missing file');
       const { blob, landscape } = await processImage(photo.file);
 
-      const baseName = photo.name.replace(/\.[^.]+$/, '');
+      const baseName = displayName.replace(/\.[^.]+$/, '');
       const filename = `${baseName}.webp`;
 
       const fd = new FormData();
       fd.append('file', blob, filename);
       fd.append('filename', filename);
       fd.append('landscape', String(landscape));
-      // Pass tags if set
       fd.append('tags', JSON.stringify(photo.tags || []));
 
       const res = await fetch('/api/publish', { method: 'POST', body: fd });
       if (!res.ok) throw new Error(await res.text());
 
       const { photo: saved } = await res.json();
-      // Save tags if any were set
-      if ((photo.tags || []).length > 0) {
-        await fetch('/api/photos', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: saved.id, tags: photo.tags }),
-        });
-        saved.tags = photo.tags;
-      }
       published.push(saved);
       done++;
     } catch (err) {
-      failed.push(photo.name);
+      failed.push(displayName);
       console.error(err);
     }
   }
@@ -773,7 +805,7 @@ btnPublish.addEventListener('click', async () => {
   progressLabel.textContent = 'Done';
 
   // Clean up
-  newPhotos.forEach(p => URL.revokeObjectURL(p.previewUrl));
+  newPhotos.forEach(p => { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl); });
   newPhotos = [];
   currentPhotos = [...published, ...currentPhotos];
 
@@ -802,9 +834,6 @@ btnPublish.addEventListener('click', async () => {
 });
 
 // ── Clear cache + refresh database ──────────────────────────────────────────
-// Regenerates the public gallery snapshot from the current D1 state (so deleted
-// photos disappear and new ones / tag edits appear on the frontpage), then clears
-// this browser's cached images so nothing stale is served back.
 async function refreshGallery(silent = false) {
   const original = btnRefresh.textContent;
   btnRefresh.disabled = true;
@@ -813,12 +842,12 @@ async function refreshGallery(silent = false) {
     const res = await fetch('/api/refresh-gallery', { method: 'POST' });
     if (!res.ok) throw new Error(await res.text());
     const { count } = await res.json();
-    // Clear the service-worker image cache so deleted/updated images aren't served stale.
+    // Clear this browser's service-worker image cache so deleted/updated images aren't served stale.
     if ('caches' in window) {
       const keys = await caches.keys();
       await Promise.all(keys.map(k => caches.delete(k)));
     }
-    showToast(`Gallery refreshed — ${count} photo(s) live`);
+    if (!silent) showToast(`Gallery refreshed — ${count} photo(s) live`);
   } catch (err) {
     console.error(err);
     if (!silent) showToast('Refresh failed', true);
@@ -831,7 +860,7 @@ async function refreshGallery(silent = false) {
 btnRefresh.addEventListener('click', () => refreshGallery());
 
 // ── Logout ─────────────────────────────────────────────────────────────────
-document.getElementById('btn-logout').addEventListener('click', async () => {
+document.getElementById('btn-logout')?.addEventListener('click', async () => {
   await fetch('/api/auth', { method: 'DELETE' });
   window.location.href = '/login';
 });

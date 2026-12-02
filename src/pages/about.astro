@@ -1,4 +1,6 @@
 ---
+import SiteHeader from '../components/SiteHeader.astro';
+import '../styles/fonts.css';
 ---
 
 <html lang="en">
@@ -10,159 +12,49 @@
 		<link rel="preload" as="font" type="font/woff2" href="/fonts/orbitron.woff2" crossorigin />
 	</head>
 	<body>
-		<header class="site-header">
-			<div class="brand">
-				<a href="/" aria-label="Home">
-					<svg class="brand-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-						<ellipse cx="24" cy="25" rx="22" ry="7" stroke="#c9a84c" stroke-width="1" />
-						<circle cx="40" cy="21.5" r="1.5" fill="#c9a84c" />
-						<g fill="#c9a84c">
-							<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(0 24 25)" />
-							<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(60 24 25)" />
-							<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(120 24 25)" />
-							<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(180 24 25)" />
-							<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(240 24 25)" />
-							<path d="M 24 10 C 29.5 10.4 33.8 14.3 34.6 19.6 C 29.8 18 25.7 14.6 24 10 Z" transform="rotate(300 24 25)" />
-						</g>
-					</svg>
-				</a>
-				<a href="/" class="brand-text-link">
-					<span class="brand-text">
-						<span class="brand-line brand-orbit">ORBIT</span>
-						<span class="brand-line brand-dust">DUST</span>
-					</span>
-				</a>
-			</div>
-			<span class="center-tagline">Just light. Caught in orbit.</span>
-			<nav class="header-nav">
-				<a class="nav-icon-link" href="https://www.instagram.com/orbitdust" target="_blank" rel="noopener" aria-label="Instagram">
-					<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
-						<rect x="6" y="6" width="88" height="88" rx="24" ry="24" stroke="#c9a84c" stroke-width="7" />
-						<circle cx="50" cy="52" r="22" stroke="#c9a84c" stroke-width="7" />
-						<circle cx="74" cy="28" r="5.5" fill="#c9a84c" />
-					</svg>
-				</a>
-				<a class="nav-icon-link" href="/about" aria-label="About">
-					<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
-						<circle cx="50" cy="50" r="44" stroke="#c9a84c" stroke-width="7" />
-						<circle cx="50" cy="28" r="5" fill="#c9a84c" />
-						<line x1="50" y1="42" x2="50" y2="72" stroke="#c9a84c" stroke-width="7" stroke-linecap="round" />
-					</svg>
-				</a>
-			</nav>
-		</header>
+		<SiteHeader linkBrand={true} />
 
-		<div class="hero">
-			<img class="hero-img" src="/about-hero.webp" alt="" draggable="false" oncontextmenu="return false" />
+		<main class="hero">
+			<img class="hero-img" id="about-hero" src="/about-hero.webp" alt="Portrait background for Orbit Dust" draggable="false" />
 			<div class="hero-overlay"></div>
 			<p class="hero-quote">I'm a bunch of atoms named Andrei, sometimes I take photos, sometimes I like them, enjoy!</p>
-		</div>
+		</main>
+
+		<script>
+			const heroImg = document.getElementById('about-hero');
+			heroImg?.addEventListener('contextmenu', (e) => e.preventDefault());
+			heroImg?.addEventListener('dragstart', (e) => e.preventDefault());
+		</script>
 	</body>
 </html>
 
 <style>
-	/* Self-hosted fonts — same-origin, no render-blocking Google Fonts request */
-	@font-face {
-		font-family: "Orbitron";
-		font-style: normal;
-		font-weight: 400 900;
-		font-display: swap;
-		src: url("/fonts/orbitron.woff2") format("woff2");
-	}
-	@font-face {
-		font-family: "Great Vibes";
-		font-style: normal;
-		font-weight: 400;
-		font-display: swap;
-		src: url("/fonts/greatvibes.woff2") format("woff2");
-	}
-	@font-face {
-		font-family: "Exo 2";
-		font-style: italic;
-		font-weight: 300;
-		font-display: swap;
-		src: url("/fonts/exo2-italic.woff2") format("woff2");
-	}
-
 	*, *::before, *::after { box-sizing: border-box; }
 
 	html, body {
 		margin: 0;
 		padding: 0;
-		height: 100%;
+		min-height: 100dvh;
 		background: #1a1a1a;
 		color: #f2f2f2;
 	}
 
-	/* ── Header (mirrored from index) ── */
-	.site-header {
-		position: sticky;
-		top: 0;
-		z-index: 50;
-		display: flex;
-		align-items: center;
-		min-height: 64px;
-		padding: 0 2rem;
-		background: #111111;
-		border-bottom: 1px solid #333333;
-	}
-	.brand {
-		display: flex;
-		align-items: center;
-		gap: 0.36rem;
-		padding-left: 30px;
-		text-decoration: none;
-	}
-	.brand a { display: flex; align-items: center; text-decoration: none; }
-	.brand-icon { width: 78px; height: 78px; flex-shrink: 0; }
-	.brand-text-link { text-decoration: none; }
-	.brand-text {
+	body {
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
-		line-height: 1.05;
 	}
-	.brand-line { font-family: "Orbitron", sans-serif; font-weight: 700; }
-	.brand-orbit { font-size: 17px; letter-spacing: 4px; color: #c9a84c; }
-	.brand-dust  { font-size: 15px; letter-spacing: 7px; color: rgba(201,168,76,0.7); }
-	.center-tagline {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		transform: translate(-50%, -50%);
-		font-family: "Great Vibes", cursive;
-		font-weight: 400;
-		font-size: 1.5rem;
-		letter-spacing: 0.04em;
-		color: #999;
-		white-space: nowrap;
-		pointer-events: none;
-	}
-	.header-nav {
-		margin-left: auto;
-		padding-right: 30px;
-		display: flex;
-		align-items: center;
-		gap: 36px;
-	}
-	.nav-icon-link {
-		display: flex;
-		align-items: center;
-		text-decoration: none;
-		opacity: 0.85;
-		transition: opacity 0.2s ease;
-	}
-	.nav-icon-link:hover { opacity: 1; }
-	.nav-icon-link svg { width: 32px; height: 32px; display: block; }
 
 	/* ── Hero ── */
 	.hero {
 		position: relative;
 		width: 100%;
-		height: calc(100vh - 64px);
+		flex: 1;
+		min-height: 0;
 		overflow: hidden;
 	}
 	.hero-img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
@@ -191,41 +83,5 @@
 		text-align: center;
 		line-height: 1.5;
 		text-shadow: 0 2px 12px rgba(0,0,0,0.5);
-	}
-
-	/* Compact header on mobile — same behaviour as the front page: hide the
-	   centered tagline (it would overlap) and shrink the brand + nav icons. */
-	@media (max-width: 640px) {
-		.center-tagline {
-			display: none;
-		}
-		.site-header {
-			padding: 0 0.75rem;
-			min-height: 52px;
-		}
-		.brand {
-			padding-left: 0;
-			gap: 0.25rem;
-		}
-		.brand-icon {
-			width: 48px;
-			height: 48px;
-		}
-		.brand-orbit {
-			font-size: 12px;
-			letter-spacing: 3px;
-		}
-		.brand-dust {
-			font-size: 11px;
-			letter-spacing: 5px;
-		}
-		.header-nav {
-			padding-right: 0;
-			gap: 20px;
-		}
-		.nav-icon-link svg {
-			width: 24px;
-			height: 24px;
-		}
 	}
 </style>
