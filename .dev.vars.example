@@ -1,0 +1,12 @@
+# Copy this file to .dev.vars for local `wrangler pages dev` testing.
+# Never commit .dev.vars (it is gitignored).
+
+# Random secret (>= 32 bytes) used to sign HS256 JWT session cookies
+JWT_SECRET=replace-with-a-random-32-plus-char-secret
+
+# Admin login credentials
+AUTH_USERNAME=admin
+
+# PBKDF2-SHA256 password hash (see README.md for generator command)
+# Format: pbkdf2$sha256$100000$<32-char-salt-hex>$<64-char-hash-hex>
+AUTH_PASSWORD_HASH=pbkdf2$sha256$100000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000

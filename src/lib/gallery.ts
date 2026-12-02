@@ -1,11 +1,13 @@
 // Shared gallery configuration and helpers used by both Astro SSR and client scripts.
 
+const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+
 export const R2_BASE = (
-  import.meta.env.PUBLIC_R2_BASE || 'https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev'
+  env.PUBLIC_R2_BASE || 'https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev'
 ).replace(/\/+$/, '');
 
 export const SITE_BASE = (
-  import.meta.env.PUBLIC_SITE_BASE || 'https://orbitdust.art'
+  env.PUBLIC_SITE_BASE || 'https://orbitdust.art'
 ).replace(/\/+$/, '');
 
 export const ALLOWED_TAGS = [
