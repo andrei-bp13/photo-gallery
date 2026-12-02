@@ -110,9 +110,7 @@ import '../../styles/fonts.css';
             </tbody>
           </table>
         </div>
-        <div id="load-more-wrap" class="load-more-wrap hidden">
-          <button id="btn-load-more" class="load-more-btn" type="button">LOAD MORE</button>
-        </div>
+        <nav id="pagination" class="pagination hidden" aria-label="Visitor log pages"></nav>
       </div>
     </section>
   </main>
@@ -226,8 +224,7 @@ import '../../styles/fonts.css';
     gap: 0.5rem;
   }
   .range-btn,
-  .reload-btn,
-  .load-more-btn {
+  .reload-btn {
     background: transparent;
     border: 1px solid #333;
     color: #888;
@@ -250,8 +247,7 @@ import '../../styles/fonts.css';
     color: #7aa8d0;
   }
   .reload-btn:hover:not(:disabled) { background: #3a5a7a; color: #f2f2f2; }
-  .reload-btn:disabled,
-  .load-more-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .reload-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   .migration-banner {
     background: rgba(201, 168, 76, 0.1);
@@ -390,19 +386,50 @@ import '../../styles/fonts.css';
     padding: 1.5rem 1rem;
   }
 
-  .load-more-wrap {
-    padding: 0.85rem;
+  .pagination {
+    padding: 0.75rem 1rem;
     border-top: 1px solid #2a2a2a;
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
+    gap: 0.35rem;
   }
-  .load-more-btn {
+  .pagination :global(.page-btn) {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 0.5rem;
+    background: transparent;
+    border: 1px solid #333;
+    color: #888;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .pagination :global(.page-btn:hover:not(:disabled)) {
     border-color: #c9a84c;
     color: #c9a84c;
   }
-  .load-more-btn:hover:not(:disabled) {
+  .pagination :global(.page-btn.active) {
+    border-color: #c9a84c;
     background: #c9a84c;
     color: #111;
+    cursor: default;
+  }
+  .pagination :global(.page-btn:disabled) {
+    border-color: #222;
+    color: #444;
+    cursor: not-allowed;
+  }
+  .pagination :global(.page-ellipsis) {
+    color: #555;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    padding: 0 0.25rem;
+    user-select: none;
   }
 
   @media (max-width: 900px) {
@@ -435,8 +462,7 @@ interface VisitRow {
 
 const rangeBtns       = [...document.querySelectorAll<HTMLButtonElement>('.range-btn')];
 const btnReload       = document.getElementById('btn-reload') as HTMLButtonElement;
-const btnLoadMore     = document.getElementById('btn-load-more') as HTMLButtonElement;
-const loadMoreWrap    = document.getElementById('load-more-wrap') as HTMLDivElement;
+const pagination      = document.getElementById('pagination') as HTMLElement;
 const migrationBanner = document.getElementById('migration-banner') as HTMLParagraphElement;
 const statTotal       = document.getElementById('stat-total') as HTMLSpanElement;
 const statUnique      = document.getElementById('stat-unique') as HTMLSpanElement;
@@ -446,9 +472,10 @@ const visitsTbody     = document.getElementById('visits-tbody') as HTMLTableSect
 const logCount        = document.getElementById('log-count') as HTMLSpanElement;
 const toast           = document.getElementById('toast') as HTMLDivElement;
 
-const PAGE_SIZE = 200;
+const PAGE_SIZE = 25;
 let activeRange = 'all';
-let loadedVisits: VisitRow[] = [];
+let currentPage = 1;
+let totalPages = 1;
 let totalForRange = 0;
 
 let regionNames: Intl.DisplayNames | null = null;
@@ -521,9 +548,9 @@ function renderCountries(rows: CountryRow[]) {
   countryTbody.appendChild(frag);
 }
 
-function renderVisits(rows: VisitRow[], append = false) {
-  if (!append) visitsTbody.innerHTML = '';
-  if (!append && !rows.length) {
+function renderVisits(rows: VisitRow[]) {
+  visitsTbody.innerHTML = '';
+  if (!rows.length) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = 4;
@@ -553,9 +580,79 @@ function renderVisits(rows: VisitRow[], append = false) {
   visitsTbody.appendChild(frag);
 }
 
-async function fetchStats(range: string, offset = 0, append = false) {
+function getPageItems(page: number, total: number): (number | '...')[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const items: (number | '...')[] = [1];
+  const start = Math.max(2, page - 1);
+  const end = Math.min(total - 1, page + 1);
+  if (start > 2) items.push('...');
+  for (let p = start; p <= end; p++) items.push(p);
+  if (end < total - 1) items.push('...');
+  items.push(total);
+  return items;
+}
+
+function renderPagination() {
+  pagination.innerHTML = '';
+  if (totalForRange === 0) {
+    pagination.classList.add('hidden');
+    return;
+  }
+  pagination.classList.remove('hidden');
+
+  const frag = document.createDocumentFragment();
+
+  const prev = document.createElement('button');
+  prev.type = 'button';
+  prev.className = 'page-btn';
+  prev.textContent = '<';
+  prev.setAttribute('aria-label', 'Previous page');
+  prev.disabled = currentPage <= 1;
+  prev.addEventListener('click', () => {
+    if (currentPage > 1) fetchStats(activeRange, currentPage - 1);
+  });
+  frag.appendChild(prev);
+
+  for (const item of getPageItems(currentPage, totalPages)) {
+    if (item === '...') {
+      const span = document.createElement('span');
+      span.className = 'page-ellipsis';
+      span.textContent = '…';
+      span.setAttribute('aria-hidden', 'true');
+      frag.appendChild(span);
+    } else {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'page-btn' + (item === currentPage ? ' active' : '');
+      btn.textContent = String(item);
+      if (item === currentPage) {
+        btn.setAttribute('aria-current', 'page');
+      } else {
+        btn.addEventListener('click', () => fetchStats(activeRange, item));
+      }
+      frag.appendChild(btn);
+    }
+  }
+
+  const next = document.createElement('button');
+  next.type = 'button';
+  next.className = 'page-btn';
+  next.textContent = '>';
+  next.setAttribute('aria-label', 'Next page');
+  next.disabled = currentPage >= totalPages;
+  next.addEventListener('click', () => {
+    if (currentPage < totalPages) fetchStats(activeRange, currentPage + 1);
+  });
+  frag.appendChild(next);
+
+  pagination.appendChild(frag);
+}
+
+async function fetchStats(range: string, page = 1) {
   btnReload.disabled = true;
-  btnLoadMore.disabled = true;
+  const offset = (page - 1) * PAGE_SIZE;
   try {
     const res = await fetch(`/api/stats?range=${encodeURIComponent(range)}&limit=${PAGE_SIZE}&offset=${offset}`);
     if (res.status === 401) {
@@ -567,29 +664,35 @@ async function fetchStats(range: string, offset = 0, append = false) {
 
     migrationBanner.classList.toggle('hidden', !data.tableMissing);
 
-    if (!append) {
-      totalForRange = Number(data.totalVisits || 0);
-      statTotal.textContent = totalForRange.toLocaleString();
-      statUnique.textContent = Number(data.uniqueVisitors || 0).toLocaleString();
-      statCountries.textContent = Number(data.countriesCount || 0).toLocaleString();
-      renderCountries(data.byCountry || []);
-      loadedVisits = data.visits || [];
-      renderVisits(loadedVisits, false);
+    totalForRange = Number(data.totalVisits || 0);
+    totalPages = Math.max(1, Math.ceil(totalForRange / PAGE_SIZE));
+    if (page > totalPages) {
+      await fetchStats(range, totalPages);
+      return;
+    }
+    currentPage = page;
+
+    statTotal.textContent = totalForRange.toLocaleString();
+    statUnique.textContent = Number(data.uniqueVisitors || 0).toLocaleString();
+    statCountries.textContent = Number(data.countriesCount || 0).toLocaleString();
+    renderCountries(data.byCountry || []);
+
+    const visits: VisitRow[] = data.visits || [];
+    renderVisits(visits);
+
+    if (totalForRange > 0) {
+      const from = offset + 1;
+      const to = offset + visits.length;
+      logCount.textContent = `${from.toLocaleString()}–${to.toLocaleString()} OF ${totalForRange.toLocaleString()}`;
     } else {
-      const more: VisitRow[] = data.visits || [];
-      loadedVisits = [...loadedVisits, ...more];
-      renderVisits(more, true);
+      logCount.textContent = '';
     }
 
-    logCount.textContent = totalForRange > 0
-      ? `SHOWING ${loadedVisits.length.toLocaleString()} / ${totalForRange.toLocaleString()}`
-      : '';
-    loadMoreWrap.classList.toggle('hidden', !data.hasMore);
+    renderPagination();
   } catch {
     showToast('Failed to load statistics', true);
   } finally {
     btnReload.disabled = false;
-    btnLoadMore.disabled = false;
   }
 }
 
@@ -603,17 +706,16 @@ rangeBtns.forEach(btn => {
       b.classList.toggle('active', isActive);
       b.setAttribute('aria-pressed', String(isActive));
     });
-    fetchStats(activeRange, 0, false);
+    fetchStats(activeRange, 1);
   });
 });
 
-btnReload.addEventListener('click', () => fetchStats(activeRange, 0, false));
-btnLoadMore.addEventListener('click', () => fetchStats(activeRange, loadedVisits.length, true));
+btnReload.addEventListener('click', () => fetchStats(activeRange, currentPage));
 
 document.getElementById('btn-logout')?.addEventListener('click', async () => {
   await fetch('/api/auth', { method: 'DELETE' });
   window.location.href = '/login';
 });
 
-fetchStats(activeRange, 0, false);
+fetchStats(activeRange, 1);
 </script>
