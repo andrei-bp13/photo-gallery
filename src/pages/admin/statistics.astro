@@ -1,0 +1,613 @@
+---
+import BrandMark from '../../components/BrandMark.astro';
+import '../../styles/fonts.css';
+---
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>Statistics — Orbit Dust Admin</title>
+  <link rel="icon" type="image/png" href="/favicon-32.png" />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/orbitron.woff2" crossorigin />
+</head>
+<body>
+
+  <!-- ── Header ── -->
+  <header class="admin-header">
+    <div class="brand">
+      <a href="/" aria-label="Home">
+        <BrandMark />
+      </a>
+      <span class="brand-text">
+        <span class="brand-orbit">ORBIT</span>
+        <span class="brand-dust">DUST</span>
+      </span>
+      <span class="admin-badge">STATISTICS</span>
+    </div>
+    <div class="header-actions">
+      <a href="/admin" class="nav-btn">← ADMIN</a>
+      <button id="btn-logout" class="logout-btn" type="button">LOGOUT</button>
+    </div>
+  </header>
+
+  <!-- ── Toast ── -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main class="stats-main">
+    <!-- ── Controls / Range filters ── -->
+    <div class="toolbar">
+      <div class="range-bar" role="group" aria-label="Time range filter">
+        <button class="range-btn" type="button" data-range="24h" aria-pressed="false">24H</button>
+        <button class="range-btn" type="button" data-range="7d" aria-pressed="false">7 DAYS</button>
+        <button class="range-btn" type="button" data-range="1m" aria-pressed="false">1 MONTH</button>
+        <button class="range-btn" type="button" data-range="1y" aria-pressed="false">1 YEAR</button>
+        <button class="range-btn active" type="button" data-range="all" aria-pressed="true">ALL TIME</button>
+      </div>
+      <button id="btn-reload" class="reload-btn" type="button">REFRESH</button>
+    </div>
+
+    <p id="migration-banner" class="migration-banner hidden">
+      The <code>visits</code> table is not initialized yet. Run <code>npx wrangler d1 migrations apply orbitdust-db --remote</code> to enable visit tracking.
+    </p>
+
+    <!-- ── Summary cards ── -->
+    <section class="summary-grid" aria-label="Visit summary">
+      <div class="stat-card">
+        <span class="stat-label">TOTAL VISITS</span>
+        <span id="stat-total" class="stat-value">—</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">UNIQUE IPS</span>
+        <span id="stat-unique" class="stat-value">—</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">COUNTRIES</span>
+        <span id="stat-countries" class="stat-value">—</span>
+      </div>
+    </section>
+
+    <!-- ── Data panels ── -->
+    <section class="panels-grid">
+      <!-- Countries breakdown -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">BY COUNTRY</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>COUNTRY</th>
+                <th class="num">VISITS</th>
+                <th class="num">UNIQUE</th>
+              </tr>
+            </thead>
+            <tbody id="country-tbody">
+              <tr><td colspan="3" class="empty-cell">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Visitor log -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">VISITOR LOG</h2>
+          <span id="log-count" class="panel-meta"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>DATE / TIME</th>
+                <th>IP ADDRESS</th>
+                <th>COUNTRY</th>
+                <th>PAGE</th>
+              </tr>
+            </thead>
+            <tbody id="visits-tbody">
+              <tr><td colspan="4" class="empty-cell">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="load-more-wrap" class="load-more-wrap hidden">
+          <button id="btn-load-more" class="load-more-btn" type="button">LOAD MORE</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+</body>
+</html>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .hidden { display: none !important; }
+
+  html, body {
+    min-height: 100%;
+    background: #1a1a1a;
+    color: #f2f2f2;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+  }
+
+  /* ── Header (mirrored from admin) ── */
+  .admin-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 1.5rem;
+    background: #111;
+    border-bottom: 1px solid #333;
+  }
+  .brand { display: flex; align-items: center; gap: 0.4rem; }
+  .brand a { display: flex; align-items: center; }
+  .brand :global(.brand-icon) { width: 44px; height: 44px; }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .brand-orbit { font-size: 13px; letter-spacing: 3px; color: #c9a84c; font-weight: 700; }
+  .brand-dust  { font-size: 11px; letter-spacing: 5px; color: rgba(201,168,76,0.7); font-weight: 700; }
+  .admin-badge {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: #111;
+    background: #c9a84c;
+    padding: 2px 6px;
+    margin-left: 0.5rem;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .nav-btn,
+  .logout-btn {
+    background: transparent;
+    border: 1px solid #555;
+    color: #888;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 0.4rem 0.8rem;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .nav-btn { border-color: #c9a84c; color: #c9a84c; }
+  .nav-btn:hover { background: #c9a84c; color: #111; }
+  .logout-btn:hover { border-color: #c9a84c; color: #c9a84c; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #222;
+    border: 1px solid #c9a84c;
+    color: #c9a84c;
+    font-size: 11px;
+    letter-spacing: 2px;
+    padding: 0.6rem 1.5rem;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .toast.show { opacity: 1; }
+  .toast.error { border-color: #e05555; color: #e05555; }
+
+  /* ── Main container ── */
+  .stats-main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .range-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .range-btn,
+  .reload-btn,
+  .load-more-btn {
+    background: transparent;
+    border: 1px solid #333;
+    color: #888;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 0.55rem 0.9rem;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .range-btn:hover { border-color: #c9a84c; color: #c9a84c; }
+  .range-btn.active {
+    border-color: #c9a84c;
+    background: #c9a84c;
+    color: #111;
+  }
+  .reload-btn {
+    border-color: #3a5a7a;
+    color: #7aa8d0;
+  }
+  .reload-btn:hover:not(:disabled) { background: #3a5a7a; color: #f2f2f2; }
+  .reload-btn:disabled,
+  .load-more-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .migration-banner {
+    background: rgba(201, 168, 76, 0.1);
+    border: 1px solid #c9a84c;
+    color: #c9a84c;
+    padding: 0.85rem 1rem;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .migration-banner code {
+    background: #111;
+    padding: 0.1rem 0.35rem;
+    border: 1px solid #333;
+    color: #f2f2f2;
+  }
+
+  /* ── Summary cards ── */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+  .stat-card {
+    background: #111;
+    border: 1px solid #2a2a2a;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 2.5px;
+    color: #777;
+  }
+  .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #c9a84c;
+  }
+
+  /* ── Data panels ── */
+  .panels-grid {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 1rem;
+    align-items: start;
+  }
+  .panel {
+    background: #111;
+    border: 1px solid #2a2a2a;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid #2a2a2a;
+  }
+  .panel-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    color: #c9a84c;
+  }
+  .panel-meta {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: #777;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    max-height: 62vh;
+    overflow-y: auto;
+  }
+  .table-wrap::-webkit-scrollbar { width: 4px; height: 4px; }
+  .table-wrap::-webkit-scrollbar-track { background: #111; }
+  .table-wrap::-webkit-scrollbar-thumb { background: #333; }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Segoe UI", system-ui, monospace;
+    font-size: 12px;
+  }
+  .data-table th {
+    position: sticky;
+    top: 0;
+    background: #161616;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: #777;
+    text-align: left;
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid #2a2a2a;
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid #1e1e1e;
+    color: #ccc;
+    white-space: nowrap;
+  }
+  .data-table tbody tr:hover td {
+    background: #181818;
+  }
+  .data-table th.num,
+  .data-table td.num {
+    text-align: right;
+  }
+  .data-table td.ip-cell {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #f2f2f2;
+  }
+  .data-table td.gold-cell {
+    color: #c9a84c;
+    font-weight: 600;
+  }
+  .empty-cell {
+    text-align: center;
+    color: #555 !important;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    padding: 1.5rem 1rem !important;
+  }
+
+  .load-more-wrap {
+    padding: 0.85rem;
+    border-top: 1px solid #2a2a2a;
+    display: flex;
+    justify-content: center;
+  }
+  .load-more-btn {
+    border-color: #c9a84c;
+    color: #c9a84c;
+  }
+  .load-more-btn:hover:not(:disabled) {
+    background: #c9a84c;
+    color: #111;
+  }
+
+  @media (max-width: 900px) {
+    .panels-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 640px) {
+    .admin-header { padding: 0 0.75rem; }
+    .admin-badge { display: none; }
+    .stats-main { padding: 1rem 0.75rem; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .stat-value { font-size: 22px; }
+  }
+</style>
+
+<script>
+interface CountryRow {
+  country: string;
+  visits: number;
+  unique_ips: number;
+}
+interface VisitRow {
+  id: number;
+  ip: string;
+  country: string;
+  path: string;
+  visited_at: string;
+}
+
+const rangeBtns       = [...document.querySelectorAll<HTMLButtonElement>('.range-btn')];
+const btnReload       = document.getElementById('btn-reload') as HTMLButtonElement;
+const btnLoadMore     = document.getElementById('btn-load-more') as HTMLButtonElement;
+const loadMoreWrap    = document.getElementById('load-more-wrap') as HTMLDivElement;
+const migrationBanner = document.getElementById('migration-banner') as HTMLParagraphElement;
+const statTotal       = document.getElementById('stat-total') as HTMLSpanElement;
+const statUnique      = document.getElementById('stat-unique') as HTMLSpanElement;
+const statCountries   = document.getElementById('stat-countries') as HTMLSpanElement;
+const countryTbody    = document.getElementById('country-tbody') as HTMLTableSectionElement;
+const visitsTbody     = document.getElementById('visits-tbody') as HTMLTableSectionElement;
+const logCount        = document.getElementById('log-count') as HTMLSpanElement;
+const toast           = document.getElementById('toast') as HTMLDivElement;
+
+const PAGE_SIZE = 200;
+let activeRange = 'all';
+let loadedVisits: VisitRow[] = [];
+let totalForRange = 0;
+
+let regionNames: Intl.DisplayNames | null = null;
+try {
+  regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+} catch {}
+
+function formatCountry(code: string): string {
+  if (!code || code === 'UNKNOWN' || code === 'XX' || code === 'T1') {
+    return code === 'T1' ? 'Tor (T1)' : 'Unknown';
+  }
+  if (/^[A-Z]{2}$/.test(code) && regionNames) {
+    try {
+      const name = regionNames.of(code);
+      if (name && name !== code) return `${name} (${code})`;
+    } catch {}
+  }
+  return code;
+}
+
+function formatDate(utcStr: string): string {
+  // SQLite datetime('now') is "YYYY-MM-DD HH:MM:SS" in UTC
+  const iso = utcStr.includes('T') ? utcStr : utcStr.replace(' ', 'T') + 'Z';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return utcStr;
+  return d.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+function showToast(msg: string, isError = false) {
+  clearTimeout(toastTimer);
+  toast.textContent = msg;
+  toast.className = 'toast show' + (isError ? ' error' : '');
+  toastTimer = setTimeout(() => { toast.className = 'toast'; }, 3000);
+}
+
+function renderCountries(rows: CountryRow[]) {
+  countryTbody.innerHTML = '';
+  if (!rows.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 3;
+    td.className = 'empty-cell';
+    td.textContent = 'No visits in this period';
+    tr.appendChild(td);
+    countryTbody.appendChild(tr);
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const row of rows) {
+    const tr = document.createElement('tr');
+    const tdCountry = document.createElement('td');
+    tdCountry.textContent = formatCountry(row.country);
+    const tdVisits = document.createElement('td');
+    tdVisits.className = 'num gold-cell';
+    tdVisits.textContent = Number(row.visits).toLocaleString();
+    const tdUnique = document.createElement('td');
+    tdUnique.className = 'num';
+    tdUnique.textContent = Number(row.unique_ips).toLocaleString();
+    tr.append(tdCountry, tdVisits, tdUnique);
+    frag.appendChild(tr);
+  }
+  countryTbody.appendChild(frag);
+}
+
+function renderVisits(rows: VisitRow[], append = false) {
+  if (!append) visitsTbody.innerHTML = '';
+  if (!append && !rows.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.className = 'empty-cell';
+    td.textContent = 'No visits recorded yet';
+    tr.appendChild(td);
+    visitsTbody.appendChild(tr);
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const row of rows) {
+    const tr = document.createElement('tr');
+    const tdDate = document.createElement('td');
+    tdDate.textContent = formatDate(row.visited_at);
+    const tdIp = document.createElement('td');
+    tdIp.className = 'ip-cell';
+    tdIp.textContent = row.ip;
+    const tdCountry = document.createElement('td');
+    tdCountry.textContent = formatCountry(row.country);
+    const tdPath = document.createElement('td');
+    tdPath.textContent = row.path;
+    tr.append(tdDate, tdIp, tdCountry, tdPath);
+    frag.appendChild(tr);
+  }
+  visitsTbody.appendChild(frag);
+}
+
+async function fetchStats(range: string, offset = 0, append = false) {
+  btnReload.disabled = true;
+  btnLoadMore.disabled = true;
+  try {
+    const res = await fetch(`/api/stats?range=${encodeURIComponent(range)}&limit=${PAGE_SIZE}&offset=${offset}`);
+    if (res.status === 401) {
+      window.location.href = '/login?next=/admin/statistics';
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    migrationBanner.classList.toggle('hidden', !data.tableMissing);
+
+    if (!append) {
+      totalForRange = Number(data.totalVisits || 0);
+      statTotal.textContent = totalForRange.toLocaleString();
+      statUnique.textContent = Number(data.uniqueVisitors || 0).toLocaleString();
+      statCountries.textContent = Number(data.countriesCount || 0).toLocaleString();
+      renderCountries(data.byCountry || []);
+      loadedVisits = data.visits || [];
+      renderVisits(loadedVisits, false);
+    } else {
+      const more: VisitRow[] = data.visits || [];
+      loadedVisits = [...loadedVisits, ...more];
+      renderVisits(more, true);
+    }
+
+    logCount.textContent = totalForRange > 0
+      ? `SHOWING ${loadedVisits.length.toLocaleString()} / ${totalForRange.toLocaleString()}`
+      : '';
+    loadMoreWrap.classList.toggle('hidden', !data.hasMore);
+  } catch {
+    showToast('Failed to load statistics', true);
+  } finally {
+    btnReload.disabled = false;
+    btnLoadMore.disabled = false;
+  }
+}
+
+rangeBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const range = btn.dataset.range || 'all';
+    if (range === activeRange) return;
+    activeRange = range;
+    rangeBtns.forEach(b => {
+      const isActive = b === btn;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-pressed', String(isActive));
+    });
+    fetchStats(activeRange, 0, false);
+  });
+});
+
+btnReload.addEventListener('click', () => fetchStats(activeRange, 0, false));
+btnLoadMore.addEventListener('click', () => fetchStats(activeRange, loadedVisits.length, true));
+
+document.getElementById('btn-logout')?.addEventListener('click', async () => {
+  await fetch('/api/auth', { method: 'DELETE' });
+  window.location.href = '/login';
+});
+
+fetchStats(activeRange, 0, false);
+</script>

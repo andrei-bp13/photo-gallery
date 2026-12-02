@@ -83,6 +83,7 @@ import '../styles/fonts.css';
       <button id="btn-delete"    class="action-btn action-btn--danger" type="button" disabled>DELETE SELECTED</button>
       <button id="btn-publish"   class="action-btn action-btn--publish" type="button" disabled>PUBLISH NEW</button>
       <button id="btn-refresh"   class="action-btn action-btn--refresh" type="button">CLEAR CACHE + REFRESH DATABASE</button>
+      <a href="/admin/statistics" class="action-btn action-btn--stats">STATISTICS</a>
       <input id="file-input" class="hidden" type="file" multiple accept="image/*" />
 
       <div id="publish-progress" class="publish-progress hidden">
@@ -402,6 +403,11 @@ import '../styles/fonts.css';
     line-height: 1.4;
   }
   .action-btn--refresh:hover:not(:disabled) { background: #3a5a7a; color: #f2f2f2; }
+
+  .action-btn--stats {
+    display: block;
+    text-decoration: none;
+  }
 
   /* ── Progress ── */
   .publish-progress { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
