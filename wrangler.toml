@@ -12,4 +12,4 @@ binding = "R2"
 bucket_name = "orbitdust-photos"
 
 [vars]
-R2_PUBLIC_URL = "https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev"
+R2_PUBLIC_URL = "https://media.orbitdust.art"

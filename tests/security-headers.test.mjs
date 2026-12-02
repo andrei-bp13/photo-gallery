@@ -13,7 +13,7 @@ describe('Security headers & CSP compliance', () => {
     assert.match(headers, /Referrer-Policy:/);
     assert.match(headers, /Content-Security-Policy:/);
     assert.match(headers, /script-src 'self';/);
-    assert.match(headers, /connect-src 'self' https:\/\/pub-0d81359dcf6343cba33754dd0dad97fc\.r2\.dev/);
+    assert.match(headers, /connect-src 'self' https:\/\/media\.orbitdust\.art/);
     assert.match(headers, /\/admin[\s\S]*Cache-Control:\s*no-store/);
   });
 

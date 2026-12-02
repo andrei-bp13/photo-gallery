@@ -9,5 +9,5 @@ export const ALLOWED_TAGS = [
   'buildings',
 ];
 
-export const DEFAULT_R2_BASE = 'https://pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev';
+export const DEFAULT_R2_BASE = 'https://media.orbitdust.art';
 export const DEFAULT_SITE_BASE = 'https://orbitdust.art';

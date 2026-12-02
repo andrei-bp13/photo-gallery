@@ -35,7 +35,7 @@ describe('Tag validation and parsing', () => {
 describe('getR2Base', () => {
   it('strips trailing slashes from custom R2_PUBLIC_URL and falls back to default', () => {
     assert.equal(getR2Base({ R2_PUBLIC_URL: 'https://cdn.example.com///' }), 'https://cdn.example.com');
-    assert.match(getR2Base({}), /^https:\/\/.+\.r2\.dev$/);
+    assert.equal(getR2Base({}), 'https://media.orbitdust.art');
   });
 });
 

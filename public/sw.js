@@ -1,8 +1,11 @@
 // Service Worker: cache R2 gallery images for instant scroll-back on mobile
-const CACHE = 'orbit-dust-v3';
+const CACHE = 'orbit-dust-v4';
 const MAX_ENTRIES = 180;
-const ALLOWED_IMAGE_HOSTS = new Set([
+const DIRECT_IMAGE_HOSTS = new Set([
+  'media.orbitdust.art',
   'pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev',
+]);
+const RESIZE_HOSTS = new Set([
   'orbitdust.art',
 ]);
 
@@ -25,9 +28,9 @@ function isCacheableImage(request) {
     return false;
   }
   if (!parsed.pathname.endsWith('.webp')) return false;
-  if (parsed.hostname === 'pub-0d81359dcf6343cba33754dd0dad97fc.r2.dev') return true;
+  if (DIRECT_IMAGE_HOSTS.has(parsed.hostname)) return true;
   if (
-    (ALLOWED_IMAGE_HOSTS.has(parsed.hostname) || parsed.origin === self.location.origin) &&
+    (RESIZE_HOSTS.has(parsed.hostname) || parsed.origin === self.location.origin) &&
     parsed.pathname.startsWith('/cdn-cgi/image/')
   ) {
     return true;
